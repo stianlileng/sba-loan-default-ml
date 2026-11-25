@@ -221,3 +221,79 @@ high-regime one.
 ---
 
 *Phases 2, 3-alt, 4, 5 and 7 are still running. This file is appended to as each lands.*
+
+---
+
+## Phase 2: seed 42 is a lucky seed, and that matters
+
+The whole chain rerun over 20 seeds (`[42, 1, 2, ..., 19]`). For each seed, `random_state=s`
+replaces 42 everywhere: the 70/30 stratified split, the size-matched low draw, and the RF and XGB
+fits. Hyperparameters held at the paper's tuned values, spline df at the phase 1 picks (6 high,
+3 low). This is the **paper's design**, not the fair one; the question here is narrower: is the
+published number a lucky split?
+
+### Where seed 42 sits in the distribution of 20
+
+Rank 1 means the lowest AUC of the 20 seeds.
+
+| regime | model | seed 42 | rank | min | median | max |
+|---|---|---|---|---|---|---|
+| high | **Probit** | 0.7669 | **1 / 20** | 0.7669 | 0.7749 | 0.7859 |
+| high | Flexible Probit | 0.7741 | 3 / 20 | 0.7716 | 0.7818 | 0.7931 |
+| high | RF | 0.7864 | 6 / 20 | 0.7787 | 0.7893 | 0.8051 |
+| high | XGB | 0.7842 | 5 / 20 | 0.7748 | 0.7895 | 0.8011 |
+| low | **Probit** | 0.7758 | **2 / 20** | 0.7736 | 0.7795 | 0.7911 |
+| low | Flexible Probit | 0.7813 | 4 / 20 | 0.7797 | 0.7845 | 0.7921 |
+| low | RF | 0.7858 | 7 / 20 | 0.7815 | 0.7904 | 0.8002 |
+| low | XGB | 0.7857 | 6 / 20 | 0.7826 | 0.7884 | 0.7978 |
+
+**Seed 42 gives the single worst high-regime Probit of all 20 seeds, and the second worst low-regime
+Probit, while RF and XGB at seed 42 sit mid-pack.** The paper's edge is inflated because the
+benchmark did unusually badly on that split, not because the ML models did unusually well.
+
+### Edges over 20 seeds
+
+| contrast | high | low | high − low |
+|---|---|---|---|
+| RF − Probit | +0.0158 (sd .0042, 20/20) | +0.0087 (sd .0037, 20/20) | +0.0071 (sd .0046, **18/20**) |
+| RF − Flex Probit | +0.0091 (sd .0038, 20/20) | +0.0043 (sd .0035, 18/20) | +0.0048 (sd .0051, **16/20**) |
+| XGB − Probit | +0.0133 (sd .0035, 20/20) | +0.0080 (sd .0033, 20/20) | +0.0053 (sd .0039, **17/20**) |
+| XGB − Flex Probit | +0.0065 (sd .0034, 18/20) | +0.0035 (sd .0031, 17/20) | +0.0031 (sd .0043, **15/20**) |
+
+Seed 42 against the 20-seed distribution:
+
+| quantity | seed 42 (the paper) | 20-seed mean | seed 42's percentile |
+|---|---|---|---|
+| RF − Probit high | +0.0195 | +0.0158 | 85th |
+| XGB − Probit high | +0.0173 | +0.0133 | 90th |
+| RF − Flex Probit high | +0.0124 | +0.0091 | 85th |
+| XGB − Flex Probit high | +0.0101 | +0.0065 | 90th |
+| RF − Probit high − low | +0.0095 | +0.0071 | 70th |
+| RF − Flex Probit high − low | +0.0078 | +0.0048 | 75th |
+
+### Reading it
+
+**The paper's headline AUC gains are roughly 20 to 30 percent larger than the average split gives.**
+RF−Probit high is +0.020 in the paper and +0.0158 on average. XGB−Probit high is +0.017 in the paper
+and +0.0133 on average, a 30 percent overstatement. The direction never flips in the high regime:
+20 of 20 seeds have a positive RF−Probit edge. The magnitude is what is overstated.
+
+**The regime difference is not robust to the split.** RF−Probit high−low is positive in 18 of 20
+seeds, but against a flexible benchmark it is positive in only 16 of 20 (RF) and 15 of 20 (XGB).
+A quarter of the seeds give the wrong sign. The paper should not claim the regime difference is
+established on a single split.
+
+**Model ranking is stable even where magnitudes are not.** RF beats the plain Probit in every one of
+the 20 seeds in both regimes. The qualitative claim "tree ensembles beat a linear-index Probit"
+holds; the specific numbers move.
+
+### A tension this creates, and how it is resolved
+
+Phase 2 says the edge shrinks with the split (high−low +0.0071 over 20 seeds). Phase 1F says it grows
+with fair matching (+0.0120 over 10 matched draws). The two are not contradictory: 1F varied only the
+matched draw while sitting on the paper's single seed-42 split, so it says nothing about split
+randomness, and phase 2 kept the paper's unmatched design.
+
+Neither is the number to quote. `32_fair_seeds.py` runs the fair matched design over the same 20
+split seeds so both sources of randomness move at once. That result is the headline estimate and
+appears below once it lands.

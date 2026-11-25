@@ -49,6 +49,8 @@ STEPS = [
      "Phase 7f: 12, 24 and 36 month default windows"),
     ("31_episode2_model.py", "ext_phase3alt",
      "Phase 3-alt: both high-rate episodes on the no-rate common feature set"),
+    ("32_fair_seeds.py", "ext_phase1fs",
+     "Phase 1F x 2: the fair matched design over 20 split seeds (headline estimate)"),
 ]
 
 PREREQS = ["sba7a_clean.csv", "model_data.pkl", "optionB_results.pkl",

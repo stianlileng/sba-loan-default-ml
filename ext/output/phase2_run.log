@@ -11,3 +11,52 @@ held fixed: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'le
   seed 7 done
   seed 8 done
   seed 9 done
+  seed 10 done
+  seed 11 done
+  seed 12 done
+  seed 13 done
+  seed 14 done
+  seed 15 done
+  seed 16 done
+  seed 17 done
+  seed 18 done
+  seed 19 done
+
+==============================================================================
+EDGES over 20 seeds (paper design, hyperparameters fixed)
+
+  RF - probit
+    high      mean +0.0158  sd 0.0042  min +0.0097  max +0.0241  20/20 > 0
+    low       mean +0.0087  sd 0.0037  min +0.0022  max +0.0146  20/20 > 0
+    high-low  mean +0.0071  sd 0.0046  min -0.0021  max +0.0154  18/20 > 0
+
+  RF - flex_probit
+    high      mean +0.0091  sd 0.0038  min +0.0009  max +0.0153  20/20 > 0
+    low       mean +0.0043  sd 0.0035  min -0.0005  max +0.0095  18/20 > 0
+    high-low  mean +0.0048  sd 0.0051  min -0.0051  max +0.0138  16/20 > 0
+
+  XGB - probit
+    high      mean +0.0133  sd 0.0035  min +0.0064  max +0.0192  20/20 > 0
+    low       mean +0.0080  sd 0.0033  min +0.0012  max +0.0133  20/20 > 0
+    high-low  mean +0.0053  sd 0.0039  min -0.0018  max +0.0111  17/20 > 0
+
+  XGB - flex_probit
+    high      mean +0.0065  sd 0.0034  min -0.0003  max +0.0119  18/20 > 0
+    low       mean +0.0035  sd 0.0031  min -0.0009  max +0.0098  17/20 > 0
+    high-low  mean +0.0031  sd 0.0043  min -0.0064  max +0.0096  15/20 > 0
+
+mean AUC by regime and model
+                      mean     std     min     max
+regime model                                      
+high   flex_probit  0.7821  0.0064  0.7716  0.7931
+       probit       0.7754  0.0058  0.7669  0.7859
+       rf           0.7912  0.0070  0.7787  0.8051
+       xgb          0.7886  0.0072  0.7748  0.8011
+low    flex_probit  0.7853  0.0039  0.7797  0.7921
+       probit       0.7809  0.0046  0.7736  0.7911
+       rf           0.7896  0.0048  0.7815  0.8002
+       xgb          0.7888  0.0041  0.7826  0.7978
+
+==============================================================================
+RETUNE CHECK on seeds [42, 1, 2]
+    seed42/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
