@@ -787,3 +787,96 @@ found.
 So the UR arms add three columns, not four. Nothing is lost: the fact that a loan's unemployment rate
 was imputed is still in the model, carried by a column that was already there. The script asserts the
 identity at run time and logs it.
+
+---
+
+# Addendum 6, 2026-11-25: phase 4R, closing the retune promise and fixing the lender split
+
+Written and committed before phase 4R runs. It exists because the `ext/` audit found two separate
+problems with phase 4, one a broken promise and one a misreading.
+
+## Part A: the secondary retune that was promised and never run
+
+PREREG section 4 said, under Hyperparameters:
+
+> "Primary: the paper's frozen tuned values, so the only thing changing versus the paper is the
+> split. Secondary: retuned by CV on each new training set. If the two disagree, I report both."
+
+Only the primary ran. That is a pre-registration violation, not a judgement call, and it matters
+because the frozen values were cross-validated on the paper's *random* 70% of each regime, which
+overlaps roughly 70% of the time split's own test rows. So phase 4's hyperparameters saw data they
+are now being evaluated on.
+
+Part A runs the secondary exactly as written: for each split (time, lender) and each regime, retune
+`rf_leaf`, the XGB grid and the flexible Probit's spline df by 5-fold CV **on that split's own
+training set only**, with the 1-SE rule and the same grids used elsewhere in `ext/`
+(`rf_leaf` in {50, 100, 200}; XGB depth 2 with `n_estimators` in {200, 400, 800} and learning rate in
+{0.03, 0.1}; spline df in {3, 4, 5, 6}). Both the frozen and retuned results are reported side by
+side, whether or not they agree.
+
+## Part B: a stratified, repeated lender split
+
+The audit's second point is not a violation. `GroupShuffleSplit(n_splits=1, test_size=0.30,
+random_state=42)` is exactly what section 4b pre-registered, so the single unstratified draw is what
+I said I would do. What went wrong is the **reading**: RESULTS asserted that the 0.09 high-regime AUC
+collapse was caused by lender novelty, when that split also moves the default rate from 3.09% in
+training to 1.58% in test. Two mechanisms, one draw, and no way to separate them.
+
+Part B therefore adds a design that separates them:
+
+- `StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=seed)` within each regime, groups =
+  the same `lender_id` as 4b, taking the first fold as test. This keeps lenders disjoint between
+  train and test **and** balances the outcome, which `GroupShuffleSplit` does not. Test share is
+  about 33% rather than 30%; that is the cost of using the stratified splitter and is accepted.
+- **10 draws**, seeds 42 and 1 through 9.
+- Hyperparameters: the paper's frozen values, so the split is again the only thing changing relative
+  to the paper. Part A covers retuning.
+- Models: Probit, flexible Probit, RF, XGB, in both regimes.
+- Reported per draw: realised train and test default rates, so it is visible whether stratification
+  worked; test AUC per model; and the four edges.
+- Reported across draws: mean, SD, min and max of every edge, and how many of the 10 are positive.
+  The across-draw spread is the uncertainty estimate for Part B. A lender-clustered bootstrap is run
+  on draw 42 only, to stay comparable with phase 4's CIs without multiplying the cost by ten.
+
+## Decision rules, fixed now
+
+**D1, does the original finding survive?** Phase 4 found RF minus flexible Probit in the high regime
+at −0.0025 under a lender split, which RESULTS reads as "no measurable advantage". That reading
+stands if, across the 10 stratified draws, the mean of that edge is below +0.005 and fewer than 8 of
+10 draws are positive. If 8 or more are positive and the mean exceeds +0.005, the original reading
+was wrong and I say so.
+
+**D2, how much of the collapse was the base-rate gap?** If mean high-regime AUC across the stratified
+draws returns above **0.74** for every model, then a substantial part of the 0.77 to 0.67-0.70
+collapse was the unstratified split rather than lender novelty, and the phase 4 write-up and every
+claim built on it must be rewritten. If it stays below 0.72, lender novelty is the better
+explanation and the existing caveat is sound. Between 0.72 and 0.74, both matter and I report it that
+way.
+
+**D3, was one draw enough?** Report the across-draw SD of high-regime AUC. If it exceeds 0.01, the
+single-draw magnitude quoted in phase 4 was not a safe number to publish and the text says so.
+
+**D4, Part A.** If the retuned picks differ from the frozen ones, report both sets of edges. If any
+retuned edge differs from its frozen counterpart by more than 0.005, the frozen-hyperparameter
+results carry a caveat naming the size of the gap.
+
+All four are reported whatever they show, including outcomes that undo the extension's most
+emphasised negative result.
+
+## Checks built in
+
+1. Lender disjointness asserted on every draw: no `lender_id` on both sides.
+2. Stratification checked, not assumed: the realised train and test default rates are logged for
+   every draw and regime.
+3. Frozen-parameter arm on the paper's own random split must still reproduce the frozen AUCs, as in
+   phase 5d.
+4. Every AUC double-computed through `ec.auc_checked`.
+
+## What phase 4R will not do
+
+- It will not replace phase 4. The pre-registered `GroupShuffleSplit` result stays reported as the
+  primary, because that is what was pre-specified; phase 4R sits beside it.
+- It will not retune inside Part B. Mixing a new splitter and new hyperparameters in one arm would
+  make the comparison uninterpretable.
+- It will not touch the time split's single boundary-day overlap (`train_to` equals `test_from`),
+  which the audit flagged as a nitpick. It affects one day of approvals, split by row order.
