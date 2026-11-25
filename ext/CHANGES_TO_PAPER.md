@@ -3,16 +3,21 @@
 The paper itself is not edited by anything in `ext/`. This file says which claims hold, which need
 rewording, and what to add. Every number traces to `ext/output/` and `logs/ext_*.log`.
 
-## Important limitation of this file
+## Which draft this is against
 
-**The manuscript is not in this repo.** The only machine-readable record of what the paper claims is
-the FROZEN results block in `CLAUDE.md` plus the tables in `output/`. So the "current claim" column
-below is the claim **as recorded in CLAUDE.md**, not a quotation from the paper.
+Everything below is against **`Lileng_Stian_Final_Report_v3.docx`**, dated 2026-11-24, in
+`OneDrive/School/Fall 2026/Econ 675/`. That is the newest of the four drafts in that folder
+(`CapstoneData/Lileng_Stian_Final_Report.docx` 2026-11-05, `_v2` 2026-11-06, `_v3` 2026-11-24). The
+manuscript is not in this repo and nothing in `ext/` edits it.
 
-I have not invented any quotations. To do the old-wording / new-wording pass properly I need the
-manuscript (`.tex`, `.docx`, whatever it is) in the repo or a path to it. Drop it in and I will redo
-this file with exact sentences marked up. Everything else below is complete and does not depend on
-having it.
+Sections 1 to 11 are organised by issue and quote CLAUDE.md's frozen results block. **Section 12 is
+the sentence-by-sentence pass**, with the paper's exact words quoted and a proposed replacement for
+each. If you only read one section, read 12.
+
+One thing worth knowing up front: the paper's own "Directions for Future Research" list already names
+five of these extensions (second high-rate episode, regional conditions, real dollars, a stronger
+Probit benchmark, at-approval term). Four of the five are now done. The fifth, at-approval term, still
+needs SBA to publish the field.
 
 ---
 
@@ -298,6 +303,10 @@ large positive edge (+0.0344) but 2021 is slightly negative (−0.0047), and the
 about 2 pp, so claims resting on the exact ordering of mid-table SHAP shares should be hedged. The
 region result is safe: RF's `division` share is 8.8% high against 2.5% low and is bit-identical.
 
+**Section 12.13 quantifies this against the manuscript.** The short version: the paper's
+XGBoost numbers reproduce here but not from the repo's own archived `output/` files, and in the
+dollar table the spread across environments is larger than the effect being reported.
+
 ---
 
 ## 9. Free win: the paper's own tuning handicapped its low-regime RF
@@ -391,6 +400,465 @@ and without the screen both would have been read as economics.
 
 ---
 
+## 12. The sentence-by-sentence pass
+
+Against `Lileng_Stian_Final_Report_v3.docx` (2026-11-24). Quotes are exact. Nothing here edits the
+manuscript. Ordered by where it appears in the paper.
+
+Priority key: **[P1]** wrong or unsupported as written, fix before anyone reads it. **[P2]** holds but
+understates or overstates, reword. **[P3]** free improvement, no error.
+
+---
+
+### 12.1 Abstract
+
+**[P1] The "both regimes" claim needs a benchmark qualifier.**
+
+> OLD: "In my main specification, both ML models beat Probit in both regimes, by about 0.01 AUC under
+> low rates and 0.02 under high rates."
+
+> NEW: "In my main specification, both ML models beat Probit in both regimes, by about 0.01 AUC under
+> low rates and 0.02 under high rates. Against a more flexible Probit with splines on rate and loan
+> size, the high-rate advantage survives at about 0.012 AUC, but the low-rate advantage does not:
+> XGBoost's low-rate edge over the flexible benchmark is +0.001, positive in exactly 10 of 20 splits."
+
+Why: phase 1 and phase 1F x 2. The plain Probit is a weak benchmark, and roughly half the low-regime
+edge is nonlinearity in rate and loan size that a spline Probit also captures. A referee will ask for
+this benchmark, and the paper's own future-research list promises it.
+
+**[P2] "significant in only one of four" rests on a check that is not independent.**
+
+> OLD: "The edge is larger under high rates in every comparison, but significant in only one of four,
+> so the evidence is directional and bounded."
+
+> NEW: "The edge is larger under high rates in most comparisons, but not significantly so: an
+> analytic DeLong test gives p = 0.073, and the difference reverses under a forward-in-time split. I
+> read the evidence as directional and bounded."
+
+Why: the "one of four" that is significant is the 2010-15 robustness spec, which is a different
+average over a heterogeneous low regime rather than independent confirmation (section 7 and phase
+7e). DeLong on the paper's own design is the cleaner statement, and it does not require counting
+comparisons.
+
+**[P3] Add one sentence on the second episode and on transfer.**
+
+> ADD, after the out-of-time sentence: "On a specification that excludes the interest rate, which lets
+> me add the 2004-06 tightening cycle, the ML advantage replicates (+0.022 AUC over a flexible
+> Probit). But a model trained on 2004-06 performs significantly worse than a Probit on 2022-23
+> loans, and the advantage also disappears when whole lenders are held out."
+
+Why: phase 3-alt and phase 4. Both are new results and both belong in the abstract, the first because
+it strengthens the paper and the second because it bounds it.
+
+---
+
+### 12.2 Introduction and stated results
+
+**[P1] "I find four main results" should become five, and result one needs the qualifier.**
+
+> OLD: "First, both ML models beat Probit in both regimes, by about 0.01 AUC under low rates and 0.02
+> under high rates."
+
+> NEW: "First, both ML models beat Probit in both regimes, by about 0.01 AUC under low rates and 0.02
+> under high rates; against a flexible Probit the high-rate advantage holds at about 0.012 AUC while
+> the low-rate advantage does not survive."
+
+> ADD as a fifth result: "Fifth, the advantage is local. It disappears when whole lenders are held out
+> of training, and a model trained on the 2004-06 hiking cycle does significantly worse than a Probit
+> on 2022-23 loans."
+
+---
+
+### 12.3 Model section
+
+**[P1] The design is not comparable across regimes, and the paper says the opposite.**
+
+> OLD: "For the low-rate training set, I take a random draw of the same size, stratified on default,
+> so both regimes train on the same amount of data. Test sets are the full regime test sets and are
+> not size-matched."
+
+> NEW: "For the low-rate training set, I take a random draw of the same size, stratified on default,
+> so both regimes train on the same number of loans. Matching on loans does not match on defaults:
+> because the high regime defaults at 2.53% and the low at 1.66%, the high-rate training set contains
+> about 1,129 defaults against about 737 in the low-rate set. Since what a model can learn about a
+> rare event depends on the number of events, not the number of rows, the two regimes are not on equal
+> footing. Appendix X reports a fully matched design in which both regimes are matched on loans,
+> defaults, base rate and feature set; the high-minus-low edge there is +0.009, close to the main
+> estimate, because matching and seed luck happen to push in opposite directions."
+
+Why: phase 1F and phase 1F x 2, and summary-table item 11. This is the single most likely referee
+objection to the design, and the honest answer helps the paper: the matched number is +0.0088, close
+to the paper's +0.009.
+
+**[P2] The feature-set asymmetry is applied to one regime only.**
+
+> OLD: "In the high-rate training set, two categories had no defaults, so I merge CAPLine into the
+> other processing group and drop the unanswered business-age indicator."
+
+> NEW: "In the high-rate training set, two categories had no defaults, so I merge CAPLine into the
+> other processing group and drop the unanswered business-age indicator. Because this was applied only
+> to the high-rate models, the two regimes did not use an identical feature set; the matched design in
+> Appendix X applies the same 47 columns to both and the results are unchanged in direction."
+
+Why: phase 1F. It is a small thing, but it is the kind of asymmetry a careful reader will find, and it
+costs one clause to disclose.
+
+**[P2] The class weights differ across regimes by construction.**
+
+> OLD: "To handle the rare defaults, the ML models weigh each default by the ratio of non-defaults to
+> defaults in its training set, about 38 under high rates and 59 under low rates."
+
+> NEW: "...about 38 under high rates and 59 under low rates. The weights differ because the base rates
+> differ; the matched design in Appendix X equalises them. Note also that this weighting makes the raw
+> ML scores useless as probabilities: the Random Forest's mean predicted probability is 36.7% against
+> an actual 2.55%. I therefore use AUC for ranking throughout, and report Platt-calibrated
+> probabilities where a probability is needed."
+
+Why: phase 5. The calibration result is worth having because it turns an apparent weakness into a
+clean methodological point, and it is the setup for the PR-AUC addition below.
+
+**[P3] Name the bootstrap's limitation where the bootstrap is introduced.**
+
+> OLD: "AUC is the main metric, with 95% confidence intervals from 1,000 paired bootstrap draws, where
+> each draw scores all three models on the same resampled loans."
+
+> NEW: "...on the same resampled loans. Because loans from the same lender are correlated, this
+> loan-level bootstrap understates uncertainty; a lender-clustered bootstrap gives intervals 1.3 to
+> 1.8 times wider, and I report those alongside the main intervals."
+
+Why: phase 7d.
+
+---
+
+### 12.4 Main AUC results
+
+**[P3] Lead with PR-AUC. This is the cheapest improvement in the whole extension.**
+
+> ADD after the Table 6 discussion: "AUC weights every loan pair equally, which is not what a lender
+> screening a 2.5%-default portfolio cares about. On precision-recall AUC, which focuses on the
+> high-risk tail, the gap is much larger: in the high regime Random Forest reaches 0.101 against the
+> flexible Probit's 0.085, a 20% relative improvement, where the AUC gap of +0.012 on 0.774 is about
+> 1.6% relative. The same ordering holds in the low regime."
+
+Why: phase 5. The paper currently reports its result on the metric least favourable to it, and PR-AUC
+is standard for rare events. This costs one short paragraph and one table column.
+
+---
+
+### 12.5 The RQ2 section
+
+**[P1] "I can't say the difference is real" is right, but the supporting argument should change.**
+
+> OLD: "Across the main and robustness specifications, the extra edge is positive in all four
+> comparisons but significant in only one (see Robustness)."
+
+> NEW: "An analytic DeLong test on the main specification gives a high-minus-low difference of
+> +0.0095 [-0.0009, +0.0198], z = 1.80, p = 0.073. Across 20 random splits of a fully matched design
+> the difference averages +0.009 and is positive in 17 to 19 of 20, so it is a consistent direction
+> rather than a significant effect."
+
+Why: counting significant comparisons across specifications that share data is not inference, and one
+of the four is the 2010-15 spec, which is not independent. DeLong plus the 20-seed count says the same
+thing defensibly.
+
+**[P1] The "wide intervals" explanation is incomplete and points the wrong way.**
+
+> OLD: "The intervals are fairly wide, likely because there are only 484 defaults in the high-regime
+> test set."
+
+> NEW: "The intervals are wide because there are only 484 defaults in the high-regime test set, and
+> they are also too narrow for what they claim to measure: clustering the bootstrap by lender widens
+> them by a factor of 1.3 to 1.8, because loans from the same lender are not independent."
+
+Why: phase 7d. As written the sentence invites the reader to think the only problem is sample size,
+when the reported intervals are themselves optimistic. Both things are true and the paper should say
+both.
+
+**[P2] Two robustness results reverse the sign and are not currently reported.**
+
+> ADD: "The difference does not survive two checks. Under a forward-in-time split, where models train
+> on the earliest 70% of each regime and are tested on the latest 30%, the Random Forest high-minus-low
+> difference falls to +0.002 and goes significantly negative with defaults matched (-0.009
+> [-0.020, -0.0001]); for XGBoost it is -0.017 [-0.026, -0.007]. Under a 24-month default window the
+> difference is -0.007 [-0.025, +0.008]."
+
+Why: phase 4 and phase 7f. These hurt the paper, which is exactly why they need to be in it.
+
+---
+
+### 12.6 Robustness section
+
+**[P2] The 2010-15 spec is framed as confirmation and is not.**
+
+> OLD: "Across both specifications, the extra edge under high rates is positive in all four
+> comparisons but significant in only one. So, I keep the main specification as the main result and
+> read RQ2 as directional and bounded."
+
+> NEW: "The 2010-15 specification is not independent confirmation of the main result; it is a
+> different average over a very heterogeneous low regime. Year by year, the Random Forest's edge over
+> Probit inside the low regime ranges from -0.030 in 2012 to +0.040 in 2015, a spread of 0.07 AUC,
+> which is far larger than the regime difference under study. The 2010-15 spec produces a significant
+> high-minus-low difference where the main spec does not because it drops the particular years that
+> happen to dilute it, not because it corrects a bias. I read the heterogeneity itself as the finding
+> and keep the main specification as the main result."
+
+Why: phase 7e and summary-table item 12. Also worth noting: the paper's CARES explanation for this
+does not hold as stated. 2020 has a large positive edge (+0.034) but 2021 is slightly negative
+(-0.005), and the single largest edge is 2015, which is in both specifications.
+
+**[P2] The explanation for the reversal has a simpler cause.**
+
+> OLD: "This suggests the 'harder to predict under high rates' pattern came from 2009 and 2020–21
+> being easier to predict, not from high rates themselves."
+
+> NEW: "This suggests the 'harder to predict under high rates' pattern is not about high rates. A
+> cleaner test points the same way: once both regimes are matched on defaults as well as loans, every
+> linear model scores higher in the low regime than the high one, so the original ordering was an
+> artifact of the low-rate training set having fewer defaults to learn from."
+
+Why: phase 1F. The paper's explanation is a guess about particular years; the matched design gives a
+mechanism and it is the more likely one.
+
+---
+
+### 12.7 Out-of-time check
+
+**[P2] The paper's own reading is right and can be made stronger.**
+
+> OLD: "The bigger takeaway is that which regime a model is trained on matters more than which model
+> is used, which supports training separate models for each regime."
+
+> NEW: "The bigger takeaway is that which sample a model is trained on matters far more than which
+> model is used. Three independent checks say so. Out of time, Random Forest loses more than Probit
+> (-0.049 against -0.037). Holding out whole lenders, high-regime AUC falls from about 0.77 to 0.67
+> to 0.70 and the Random Forest advantage over a flexible Probit disappears entirely (-0.003
+> [-0.020, +0.019]). Training on the 2004-06 hiking cycle and testing on 2022-23, Random Forest is
+> significantly worse than Probit (-0.024 [-0.035, -0.013]). The flexible machine learning models gain
+> the most from structure specific to their training sample and lose the most when it changes."
+
+Why: phases 3-alt and 4. The paper already has the right instinct here; the extensions give it three
+pieces of evidence instead of one, and this is the most defensible framing of the whole paper.
+
+---
+
+### 12.8 Lender losses
+
+**[P2] The dollar result is stronger in real terms, and that is where RQ2 is actually significant.**
+
+> OLD: "Even at the upper ends of the confidence intervals, ML's extra savings under high rates are
+> about $25,000 per $100 million, under 4% of the $640,000 in losses."
+
+> NEW: "Even at the upper ends of the confidence intervals, ML's extra savings under high rates are
+> about $25,000 per $100 million, under 4% of the $640,000 in losses. Deflating charge-offs and loan
+> amounts to constant 2026 dollars, the high-minus-low difference in losses avoided is +$13,500 per
+> $100 million [+$0.7k, +$26.2k], which is the one place in the paper where the regime difference is
+> statistically significant. Note the honest shape of it: Random Forest pays in the high regime and
+> costs a little in the low regime, where it catches slightly fewer defaults than Probit (29.15%
+> against 29.78%)."
+
+Why: phase 5c. The paper's own future-research list asks for real dollars; this delivers it and it is
+the single most favourable result in the extension.
+
+---
+
+### 12.9 Limitations
+
+**[P1] "One high-rate episode" is now partly answered, and the reason is different from what the
+paper implies.**
+
+> OLD: "One high-rate episode. The high regime covers only one hiking cycle (March 2022 to June
+> 2023), so I can't tell whether the results would hold in a different high-rate period with different
+> economic conditions."
+
+> NEW: "One high-rate episode in the main specification. The SBA file does not report an initial
+> interest rate for approvals before 2008, so the 2004-06 hiking cycle cannot be used with this
+> specification at all. On a specification that drops rate entirely, the ML advantage does replicate
+> in 2004-06 and is in fact larger there. But the two hiking cycles differ from each other by more
+> than 2022-23 differs from the low regime, so the rate environment does not look like the right
+> explanation for the gap, and a model trained on one episode does not transfer to the other."
+
+Why: phase 3a and phase 3-alt. This is the most important single correction in this file, because the
+paper's future-research section states the opposite (see 12.10).
+
+**[P2] Add the lender limitation, which is the most serious one found.**
+
+> ADD: "Held-out lenders. The 70/30 split is random, so a model can learn from other loans made by the
+> same lender as a test loan. Holding out whole lenders instead, high-regime AUC falls from about 0.77
+> to between 0.67 and 0.70 for every model, and the Random Forest advantage over a flexible Probit
+> disappears (-0.003, 95% CI [-0.020, +0.019] with the bootstrap clustered by lender). Lender identity
+> is not a feature, so the mechanism is that lender correlates with the characteristics the models do
+> use and with unobserved default propensity. Since deployment means scoring loans from lenders not in
+> the training data, the random-split results should be read as an upper bound."
+
+Why: phase 4. This is the most serious problem the extensions found and it currently has no place in
+the paper at all.
+
+**[P2] The default-window choice is load-bearing and is presented as neutral.**
+
+> ADD to the "Data quality" or default-definition discussion: "The 36-month window is also a
+> modelling choice with consequences. At a 12-month window the regime difference is +0.013
+> [+0.001, +0.026] and significant; at 24 months it is -0.007 [-0.025, +0.008]; at 36 months it is
+> +0.009. The sign of the regime comparison therefore depends on the horizon, and I report 36 months
+> because it is the longest window every vintage can support, not because it is the most favourable."
+
+Why: phase 7f. Saying this explicitly is much better than having a referee discover it.
+
+**[P2] The AUC ceiling claim is contradicted by the lender split.**
+
+> OLD: "Application data only. There is no credit history or firm financial data, which likely caps
+> AUC around 0.79 for any model."
+
+> NEW: "Application data only. There is no credit history or firm financial data. On a random split
+> this appears to cap AUC around 0.79 for any model, but that ceiling is partly an artifact of the
+> split: holding out whole lenders, no model exceeds 0.70 in the high regime, so the achievable
+> accuracy on genuinely new lenders is lower than the main results suggest."
+
+Why: phase 4. As written, 0.79 reads as a data limit; it is a data limit under a favourable split.
+
+**[P3] The term-leakage limitation now has direct evidence.**
+
+> OLD: "The SBA confirmed that the term field is updated when a loan is modified or charged off
+> (SBA Office of the Chief Data Officer, personal communication, October 16, 2026), so I can't use
+> loan term at all."
+
+> NEW: "...so I can't use loan term at all. As a direct demonstration, `term` on its own, with no
+> other feature, scores an AUC of 0.824 on the high-rate test set, higher than any full model without
+> it. A field reported at approval cannot rank 36-month outcomes that well."
+
+Why: phase 7b. One number makes the leakage argument unanswerable, and the paper's second stated
+contribution rests on it.
+
+---
+
+### 12.10 Directions for future research
+
+**[P1] The second-episode item contains a claim that is now known to be false.**
+
+> OLD: "A second high-rate episode. The Fed also raised rates from 1% to 5.25% between 2004 and 2006.
+> Adding that cycle as another regime would show whether the results hold beyond 2022–23. My cleaned
+> file already covers loans from 2004 on, so this wouldn't need new data."
+
+> NEW: "A second high-rate episode, with a caveat. The Fed also raised rates from 1% to 5.25% between
+> 2004 and 2006, and the cleaned file covers loans from 2004 on. But `InitialInterestRate` is 100%
+> missing for approvals from 2004 to 2007 and 89.1% missing in 2008, and `FixedorVariableInterestInd`
+> is missing at a similar rate, so applying this paper's filters to 2004-2008 leaves 5,553 of 383,442
+> loans and no usable 2004-06 window. The cycle can only be studied on a specification that drops the
+> interest rate; Appendix X does this, and the ML advantage replicates there. Studying it with rate in
+> the model would require a data source the SBA file does not provide."
+
+Why: phase 3a. The sentence "this wouldn't need new data" is wrong as stated, and it is the kind of
+thing a referee or a replicator will check first. Four of the five other future-research items are now
+done, so this section needs rewriting anyway.
+
+**[P3] Mark the completed items.**
+
+- "Real dollars" is done (phase 5c, section 12.8) and should move into the paper.
+- "A stronger Probit benchmark" is done (phase 1) and should move into the paper.
+- "Regional economic conditions" is **not** done. State-level unemployment series were downloaded but
+  no model uses them, so leave this item in the future-research list.
+- "Rates vs who got approved" is not attempted. Leave it.
+- "At-approval loan term" still depends on SBA publishing the field. Leave it.
+
+---
+
+### 12.11 Conclusion
+
+**[P1] The closing summary needs the two bounds.**
+
+> OLD: "ML's edge is larger under high rates in all four comparisons, but only one of those
+> differences is statistically significant, so the evidence is directional and bounded rather than
+> conclusive."
+
+> NEW: "ML's edge is larger under high rates in most comparisons, but the difference is not
+> statistically significant (DeLong p = 0.073) and it reverses under a forward-in-time split, so the
+> evidence is directional and bounded rather than conclusive. Two further bounds matter. The advantage
+> is specific to the plain Probit benchmark in the low regime: against a Probit with splines on rate
+> and loan size, the low-rate advantage disappears. And it is specific to the random split: holding
+> out whole lenders, it disappears in both regimes."
+
+**[P3] The strongest available closing sentence.**
+
+> OLD: "The biggest difference in this paper is not between ML and Probit but between regimes."
+
+> NEW: "The biggest difference in this paper is not between models but between samples. Whether a
+> model is trained on the right loans, from the right period and the right lenders, matters several
+> times more than whether it is a Probit or a Random Forest."
+
+Why: this is what the out-of-time drop, the lender split and the cross-episode transfer all say, and
+it is a stronger and better-supported claim than the one the paper currently closes on. It also
+reframes a set of negative robustness results as the paper's main contribution, which is both honest
+and more publishable.
+
+---
+
+### 12.12 Numbers in the paper that the rerun confirms
+
+Checked against the baseline rerun and the paper's own tables. No action needed; listed so the next
+revision does not re-litigate them.
+
+| paper location | claim | status |
+|---|---|---|
+| Table 1 | sample construction to 445,952 | ties exactly |
+| Table 1 note | 3,006 rate < 3.25, 197 term <= 0, 1 both | ties exactly; and the phase 3-alt no-rate pools are the 449,155 regime sample minus exactly those 197 loans (448,958), which is a clean independent check on both |
+| Table 2 | high 9,884/156 and 53,974/1,460; low 79,648/910 and 305,649/5,475, totals 63,858/1,616 and 385,297/6,385 | ties exactly, every cell |
+| Table 6 | all nine AUCs and all six edge CIs | ties exactly |
+| Table 6 note | 133,786 test loans, 2,395 defaults | ties (18,973 + 114,813; 484 + 1,911) |
+| Table 7 | OOT drops -0.037 / -0.049 / -0.041 | ties exactly |
+| Table 8, RF row | +13.1 / +4.2 / -1.3 / -0.9 per $100M | ties exactly, to the stated decimal |
+| Robustness | low 2010-15 test 80,165 loans / 1,234 defaults; RF high-low +0.012 [0.001, 0.024] | ties exactly |
+| Tuned settings | RF leaf 50 / 200; XGB depth 2, 200 trees, lr 0.1 / 0.03 | ties exactly |
+| RQ3, RF and Probit | SHAP rate share 28.6 to 18.6 (RF), 16.3 to 15.4 (Probit) | ties exactly, and bit-identical across machines |
+| RQ3, region shift | +2.7 Probit, +6.3 RF, +5.2 XGB | RF and Probit tie and are bit-identical |
+| Appendix A1 | every AME and both 1-SD figures (rate +0.42 pp both regimes, log loan -1.20 / -0.82, rate 0.95 / 0.57) | ties exactly |
+
+So the entire Probit and Random Forest side of the paper reproduces exactly, including the parts that
+carry the main argument.
+
+---
+
+### 12.13 One reproducibility problem the paper should disclose more fully
+
+**[P2] Every XGBoost-derived number reproduces on this machine but not from the repo's own archived
+outputs, and for the dollar table the spread is larger than the effect.**
+
+The paper discloses that XGBoost can move in the third decimal of AUC. The variation reaches further
+than that. Re-running `run_all.py` reproduced the paper's figures exactly, but the files sitting in
+`output/` disagree with the manuscript for every XGBoost quantity, which means they came from a
+different run than the one the paper was written from:
+
+| XGB quantity | paper text | my rerun | archived `output/` |
+|---|---|---|---|
+| SHAP rate share, low to high | 28.0 to 18.2 | 28.0 to 18.2 | 27.9 to **17.6** |
+| Table 8, XGB-Probit high 5% | +4.5k | +4.5k | **+7.3k** |
+| Table 8, XGB-Probit high 10% | +12.3k | +12.3k | **+8.3k** |
+| Table 8, XGB-Probit low 5% | +1.0k | +1.0k | **+1.9k** |
+| Table 8, XGB-Probit low 10% | -1.2k | -1.2k | **-0.5k** |
+| OOT drop | -0.041 | -0.041 | -0.043 (archived log) |
+
+The AUC and dollar figures for Probit and Random Forest are bit-identical across all three. The
+problem is confined to XGBoost, and the paper's text is on the right side of it.
+
+Two things follow. First, the XGB dollar column swings by $3,000 to $4,000 per $100M across
+environments, against reported effects of $1,000 to $12,300. The paper's sentence that "Random Forest
+and XGBoost switch places between cutoffs" is true in both runs, but the magnitudes are not stable
+enough to report to one decimal. Either report the XGB dollar figures averaged over several seeds, or
+round them and say they are indicative.
+
+> SUGGESTED ADDITION to the reproducibility or data-quality note: "XGBoost results are not
+> bit-reproducible across platforms. On re-running the full pipeline, Probit and Random Forest outputs
+> were identical, while XGBoost moved by up to 0.0037 AUC in the cross-validation grid, up to 0.6
+> percentage points in SHAP shares, and by $3,000 to $4,000 per $100 million in the loss-avoided
+> table. The reported XGBoost figures should be read as indicative at that precision; the Probit and
+> Random Forest comparisons, which carry the paper's main argument, are exact."
+
+Second, and separately: the archived `output/` directory should be regenerated from the run the paper
+quotes, so the repo and the manuscript agree. Right now a replicator who opens
+`output/dollars_by_model.csv` will not find Table 8. That is a five-minute fix and worth doing before
+submission. It is also the reason nothing in `ext/` overwrote `output/`: the rerun was parked in
+`ext/output/baseline_rerun/` instead, so both versions are preserved and comparable.
+
+---
+
 ## Tables and figures to add, in priority order
 
 1. Flexible-benchmark AUC and edge table (phase 1) — addresses the biggest threat.
@@ -404,6 +872,9 @@ and without the screen both would have been read as economics.
 9. 20-seed spread table (phase 2) — honest magnitudes.
 10. Second-episode table and cross-episode transfer (phase 3-alt) — the replication plus the
     strongest evidence against the rate-environment mechanism.
+
+Section 12 is organised by where each change goes in the manuscript, so use that as the working
+checklist and this list to decide what becomes a table.
 
 ---
 
