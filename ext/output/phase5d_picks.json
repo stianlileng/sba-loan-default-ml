@@ -1,0 +1,56 @@
+{
+  "high|base": {
+    "rf_leaf": 50,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "n_estimators": 200
+    },
+    "spline_df": 3
+  },
+  "low|base": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    },
+    "spline_df": 3
+  },
+  "high|ur": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "n_estimators": 200,
+      "learning_rate": 0.03
+    },
+    "spline_df": 3
+  },
+  "high|ur_fwd": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "n_estimators": 200,
+      "learning_rate": 0.03
+    },
+    "spline_df": 3
+  },
+  "low|ur": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "n_estimators": 200,
+      "learning_rate": 0.03
+    },
+    "spline_df": 3
+  },
+  "low|ur_fwd": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "n_estimators": 200,
+      "learning_rate": 0.03
+    },
+    "spline_df": 3
+  }
+}

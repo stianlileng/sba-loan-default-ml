@@ -157,6 +157,24 @@ def fit_xgb(Xtr, ytr, Xte, par):
     return m.predict_proba(Xte)[:, 1], m
 
 
+def probit_result(Xtr, ytr, Xte):
+    """A statsmodels Probit result, for the SHAP coefficients.
+
+    `fit_probit` in 21_flex_benchmarks returns (preds, diagnostics) and does not
+    expose the fitted object, but the paper's SHAP protocol needs `.params`. So
+    refit here on the same drop_degenerate columns, and assert the predictions
+    match what was actually reported, so SHAP cannot silently describe a
+    different model from the one in the AUC table.
+    """
+    import statsmodels.api as sm
+    keep = drop_degenerate(Xtr)
+    A = sm.add_constant(Xtr[keep].astype(float))
+    res = sm.Probit(ytr, A).fit(disp=0, maxiter=200)
+    p = np.asarray(res.predict(sm.add_constant(Xte[keep].astype(float),
+                                               has_constant="add")), dtype=float)
+    return p, res, keep
+
+
 def fit_flex(Xtr, ytr, Xte, df):
     fd = FlexDesign(df).fit(Xtr)
     Ftr, Fte = fd.transform(Xtr), fd.transform(Xte)
@@ -306,27 +324,44 @@ def main():
             f"ur {data[reg]['ur'][0].shape[1]} | ur_fwd {data[reg]['ur_fwd'][0].shape[1]}")
 
     # ---- tune the UR arms (training data only); base reuses the frozen params
-    log("\n--- tuning the UR arms, 5-fold CV on training data only ---")
+    # Picks are cached: tuning is the expensive stage and is deterministic given
+    # the seed, so a rerun after a downstream bug reuses it instead of redoing
+    # it. Delete phase5d_picks.json to force a retune.
+    pick_file = OUT / "phase5d_picks.json"
     trows, picks = [], {}
-    for reg in ("high", "low"):
-        picks[(reg, "base")] = {"rf_leaf": rf_leaf_frozen[reg],
-                                "xgb": xgb_par_frozen[reg], "spline_df": None}
-        for arm in ("ur", "ur_fwd"):
-            Xtr, ytr, _, _ = data[reg][arm]
-            picks[(reg, arm)] = tune(Xtr, ytr, f"{reg}/{arm}", trows)
-    pd.DataFrame(trows).to_csv(OUT / "phase5d_tuning.csv", index=False)
+    if pick_file.exists():
+        with open(pick_file) as f:
+            raw = json.load(f)
+        picks = {tuple(k.split("|")): v for k, v in raw.items()}
+        log(f"\n--- reusing cached tuning picks from {pick_file.name} ---")
+        for k, v in sorted(picks.items()):
+            log(f"    {'/'.join(k):12s}: rf_leaf {v['rf_leaf']} | xgb {v['xgb']} "
+                f"| spline_df {v['spline_df']}")
+    else:
+        log("\n--- tuning the UR arms, 5-fold CV on training data only ---")
+        for reg in ("high", "low"):
+            picks[(reg, "base")] = {"rf_leaf": rf_leaf_frozen[reg],
+                                    "xgb": xgb_par_frozen[reg], "spline_df": None}
+            for arm in ("ur", "ur_fwd"):
+                Xtr, ytr, _, _ = data[reg][arm]
+                picks[(reg, arm)] = tune(Xtr, ytr, f"{reg}/{arm}", trows)
+        pd.DataFrame(trows).to_csv(OUT / "phase5d_tuning.csv", index=False)
 
-    # base arm needs a spline df too; tune it on the base features
-    log("\n--- tuning spline df for the base arm ---")
-    for reg in ("high", "low"):
-        Xtr, ytr, _, _ = data[reg]["base"]
-        rows = [dict(tag=f"{reg}/base", what="spline_df", value=d,
-                     **dict(zip(("cv_auc", "sd"), cv_auc_flex(Xtr, ytr, d))))
-                for d in DF_GRID]
-        picks[(reg, "base")]["spline_df"] = int(one_se_pick(rows, lambda r: r["value"])["value"])
-        trows += rows
-        log(f"    {reg}/base: spline_df {picks[(reg,'base')]['spline_df']}")
-    pd.DataFrame(trows).to_csv(OUT / "phase5d_tuning.csv", index=False)
+        # base arm needs a spline df too; tune it on the base features
+        log("\n--- tuning spline df for the base arm ---")
+        for reg in ("high", "low"):
+            Xtr, ytr, _, _ = data[reg]["base"]
+            rows = [dict(tag=f"{reg}/base", what="spline_df", value=d,
+                         **dict(zip(("cv_auc", "sd"), cv_auc_flex(Xtr, ytr, d))))
+                    for d in DF_GRID]
+            picks[(reg, "base")]["spline_df"] = int(
+                one_se_pick(rows, lambda r: r["value"])["value"])
+            trows += rows
+            log(f"    {reg}/base: spline_df {picks[(reg,'base')]['spline_df']}")
+        pd.DataFrame(trows).to_csv(OUT / "phase5d_tuning.csv", index=False)
+        with open(pick_file, "w") as f:
+            json.dump({"|".join(k): v for k, v in picks.items()}, f, indent=2,
+                      default=str)
 
     # ---- fit everything
     log("\n--- fitting ---")
@@ -398,7 +433,12 @@ def main():
     for reg in ("high", "low"):
         for arm in ("base", "ur"):
             Xtr, ytr, Xte, yte = data[reg][arm]
-            m = pmeta[(reg, arm)]
+            p_chk, m, _ = probit_result(Xtr, ytr, Xte)
+            # the SHAP Probit must be the same model as the reported one
+            a_rep = ec.auc_rank(yte, preds[(reg, arm, "probit")])
+            a_chk = ec.auc_rank(yte, p_chk)
+            assert abs(a_rep - a_chk) < 1e-6, (
+                f"{reg}/{arm}: SHAP probit AUC {a_chk:.6f} != reported {a_rep:.6f}")
             keep = [c for c in m.params.index if c != "const"]
             t = time.time()
             sh = shap_shares(Xtr, ytr, Xte, yte, fitted[(reg, arm)], keep, m.params)
