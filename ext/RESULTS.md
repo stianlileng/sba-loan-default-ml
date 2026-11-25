@@ -300,7 +300,7 @@ appears below once it lands.
 
 ---
 
-## Phase 3a: there is no second high-rate episode in this data
+## Phase 3a: no second high-rate episode survives the paper's own filters
 
 Diagnostics on approvals 2004 to 2008, straight from the raw FOIA files. Two fields are simply not
 reported in that era.
@@ -347,9 +347,15 @@ addendum 4) drops it from all episodes and flags `franchise` without dropping it
 
 ### Reading it
 
-**This belongs in the paper's limitations, stated plainly.** The high-rate evidence rests on one
-episode because the data permits only one, not because of a design choice. Any general claim about
-high-rate regimes is a claim about Mar 2022 to Jun 2023.
+**This belongs in the paper's limitations, stated plainly.** With `rate` in the model, the high-rate
+evidence rests on one episode because the data permits only one, not because of a design choice. Any
+general claim about high-rate regimes, as the paper specifies its models, is a claim about Mar 2022
+to Jun 2023.
+
+**There is a way around it, and phase 3-alt takes it.** Drop `rate` and `variable_rate` from every
+model and 2004-06 becomes usable. That is a different specification, so none of it is comparable to
+the paper's headline AUCs, but it does let the central claim be tested on a second hiking cycle. See
+phase 3-alt at the end of this file.
 
 ---
 
@@ -788,3 +794,139 @@ regime difference itself is statistically established.
 matching at 737 gives +0.0058, with the same loan counts. The regime gap grows with the number of
 defaults available to learn from, which is a statement about when ML helps rather than about
 interest rates.
+
+---
+
+## Phase 3-alt: a second high-rate episode, once you give up on `rate`
+
+Phase 3a killed the pre-registered version because `InitialInterestRate` does not exist before 2008.
+But everything else in the feature set does. So this drops `rate` and `variable_rate` from every
+model and compares the Fed's 2004-06 hiking cycle against the paper's 2022-23 window on a rate-free
+footing, with the paper's low regime as a third anchor.
+
+**Nothing in this section is comparable to the paper's headline AUCs.** These are different models on
+a smaller feature set. The only thing that transfers across is the *edge*, and even that is measured
+on a design the paper does not use.
+
+### The three groups, matched
+
+| group | window | pool loans | pool defaults | pool rate |
+|---|---|---|---|---|
+| ep2004 | Jul 2004 to Jun 2006 | 168,182 | 10,150 | 6.04% |
+| ep2022 | Mar 2022 to Jun 2023 (the paper's window) | 63,857 | 1,615 | 2.53% |
+| low | the paper's low regime | 385,101 | 6,379 | 1.66% |
+
+70/30 stratified split inside each group, then every training set matched to
+**44,699 loans / 1,130 defaults / 2.528%**. Hyperparameters retuned per group by 5-fold CV on the
+matched training data. Test sets are each group's own untouched holdout, so they keep their native
+base rates (6.03%, 2.53%, 1.66%).
+
+The pre-registered 25-point prevalence screen dropped 8 of 47 columns and left 39. It earned its
+keep: `collateral` (10.8% in 2004-06 against 77.6% in 2022-23) and
+`processing_Preferred Lenders Program` (17.5% against 48.8%) would both have been read as real
+economics when they are reporting changes. Six SBA processing codes were constant in one episode or
+the other. `franchise`, `business_age_startup`, `business_age_unanswered`, `industry_44`,
+`industry_51` and `processing_other` were flagged but kept, as pre-registered.
+
+### Within-episode test AUC
+
+| group | Probit | Flex Probit | RF | XGB |
+|---|---|---|---|---|
+| ep2004 (n 50,455 / 3,045 def) | 0.6808 | 0.6873 | **0.7090** | 0.7011 |
+| ep2022 (n 19,158 / 485 def) | 0.7745 | 0.7762 | 0.7837 | **0.7873** |
+| low (n 115,531 / 1,914 def) | 0.7598 | 0.7632 | **0.7736** | 0.7659 |
+
+Do not read the 0.68 against the 0.77 as "2004-06 loans are harder". The test populations are
+different and the 2004-06 cohort's 36-month default window runs into 2009, so its defaults are partly
+the financial crisis. Only the edges are comparable.
+
+### Within-episode edges
+
+| group | RF − Probit | RF − Flex Probit | XGB − Probit | XGB − Flex Probit |
+|---|---|---|---|---|
+| **ep2004** | **+0.0282 [+0.023, +0.033]** | **+0.0217 [+0.017, +0.026]** | +0.0203 [+0.016, +0.024] | +0.0138 [+0.010, +0.017] |
+| ep2022 | +0.0093 [−0.001, +0.020] | +0.0075 [−0.003, +0.017] | +0.0128 [+0.005, +0.021] | +0.0110 [+0.004, +0.018] |
+| low | +0.0139 [+0.009, +0.019] | +0.0104 [+0.006, +0.015] | +0.0061 [+0.002, +0.010] | +0.0027 [−0.001, +0.007] |
+
+### Cross-group differences in the edge
+
+Not pre-registered and not a paired bootstrap: the test sets are disjoint, so these are normal
+approximations built from the bootstrap CI widths with variances added. Treat them as indicative.
+
+| contrast | RF − Probit | RF − Flex Probit | XGB − Probit | XGB − Flex Probit |
+|---|---|---|---|---|
+| ep2004 − low | **+0.0144 [+0.007, +0.022]** | **+0.0113 [+0.005, +0.018]** | **+0.0142 [+0.008, +0.020]** | **+0.0111 [+0.006, +0.016]** |
+| ep2022 − low | −0.0046 [−0.016, +0.007] | −0.0029 [−0.014, +0.008] | +0.0067 [−0.003, +0.016] | +0.0084 [+0.000, +0.017] |
+| ep2004 − ep2022 | **+0.0190 [+0.007, +0.031]** | **+0.0142 [+0.003, +0.025]** | +0.0076 [−0.002, +0.017] | +0.0028 [−0.005, +0.011] |
+
+### Pooled, both high-rate episodes together
+
+Test 69,613 / 3,530 defaults. Probit 0.7029, Flex Probit 0.7061, RF 0.7264, XGB 0.7207.
+RF − Flex Probit **+0.0203 [+0.016, +0.024]**, XGB − Flex Probit +0.0146 [+0.011, +0.018]. The
+pooled number is mostly ep2004, which supplies 3,045 of the 3,530 test defaults.
+
+### Cross-episode transfer
+
+Train on one high-rate episode, test on the other. Drop is against that test set's own within-episode
+AUC from the table above.
+
+| direction | Probit | Flex Probit | RF | XGB |
+|---|---|---|---|---|
+| ep2004 to ep2022 | 0.7497 (−0.025) | 0.7459 (−0.030) | **0.7257 (−0.058)** | 0.7366 (−0.051) |
+| ep2022 to ep2004 | 0.6302 (−0.051) | **0.6153 (−0.072)** | 0.6517 (−0.057) | 0.6499 (−0.051) |
+
+Edges out of sample:
+
+| direction | RF − Probit | RF − Flex Probit | XGB − Probit | XGB − Flex Probit |
+|---|---|---|---|---|
+| ep2004 to ep2022 | **−0.0240 [−0.035, −0.013]** | **−0.0203 [−0.030, −0.011]** | **−0.0131 [−0.024, −0.002]** | **−0.0094 [−0.018, −0.001]** |
+| ep2022 to ep2004 | +0.0215 [+0.013, +0.030] | **+0.0364 [+0.029, +0.045]** | +0.0197 [+0.011, +0.028] | +0.0346 [+0.027, +0.043] |
+
+### Sensitivity: equal window length
+
+ep2004 cut to the same 16 months as the paper's window (Mar 2005 to Jun 2006), 115,400 loans and
+7,975 defaults. RF − Probit +0.0220 [+0.015, +0.028], RF − Flex Probit **+0.0158 [+0.009, +0.022]**,
+XGB − Flex Probit +0.0129 [+0.007, +0.019]. Smaller than the 24-month version but still clearly
+positive and still above ep2022.
+
+### Reading it
+
+**RQ1 replicates in a completely separate high-rate episode, and without `rate` in the model.** This
+is the strongest new support for the paper's main claim. RF beats the flexible Probit by +0.0217
+[+0.017, +0.026] in 2004-06, three times the ep2022 figure and on a CI that is nowhere near zero. The
+paper's central finding is not an artifact of one window, one cohort, or of `rate` carrying the
+nonlinearity.
+
+**But "high-rate regime" stops looking like one thing.** The two high-rate episodes differ from each
+other by more than ep2022 differs from the low regime: RF − Flex Probit is +0.0142 [+0.003, +0.025]
+between the episodes, against −0.0029 [−0.014, +0.008] for ep2022 against low. If the mechanism were
+the rate environment, the two hiking cycles should look alike and both should beat the low regime.
+They do not. The pattern looks more like "the edge grows with the number of defaults to learn from",
+which is the same thing the 1,129-versus-737 comparison in phase 1F x 2 said.
+
+**RQ2 gets partial and inconsistent support here.** ep2004 beats the low anchor on all four
+contrasts, every CI excluding zero. ep2022 does not: it is negative for RF and positive for XGB. So
+the pre-registered regime ordering holds for 2004-06 and fails for 2022-23 in this design. Two
+honest caveats pull in opposite directions. Against the result: this is a single seed, and phase 2
+showed a per-seed SD of about 0.004 on the high-regime RF edge, so ep2022's +0.0075 here and the
++0.0120 from the 20-seed matched headline are not distinguishable. For the result: ep2004's +0.0217
+is far outside any seed noise band, and the 16-month cut confirms it at +0.0158.
+
+**The transfer result is the serious one, and it points the same way as phase 4.** Training on
+2004-06 and testing on 2022-23 makes the machine learning models *worse than the Probit*: RF − Probit
+is **−0.0240 [−0.035, −0.013]**, significantly negative. RF loses 0.058 AUC crossing the episodes
+while the Probit loses only 0.025. So RF's advantage is built out of episode-specific structure, and
+it is the first thing to go when the population moves. That is the third independent time this has
+shown up: the paper's own out-of-time drop (RF −0.049 against Probit −0.037), the lender split in
+phase 4, and now cross-episode transfer. It should be a headline caveat, not a robustness footnote.
+
+**The flexible Probit is the worst transferer of all, in one direction.** Going ep2022 to ep2004 it
+scores 0.6153, below the plain Probit's 0.6302, so the splines are fitting source-episode shape that
+does not exist in the target. Worth one sentence in the paper: flexibility is not free out of sample,
+and that cuts against the ML models and the flexible benchmark alike.
+
+**One sanity note.** Dropping `rate` and `collateral` costs the low regime only about 0.016 AUC
+(Probit 0.7598 here against 0.7758 in the paper), and the ep2022 Probit actually comes in at 0.7745
+without `rate` against 0.7669 with it. The sample and feature set both differ, so this is not a clean
+comparison and I am not claiming dropping `rate` helps. The point is narrower: the no-rate design is
+not a crippled one, so the ep2004 results are worth taking seriously.

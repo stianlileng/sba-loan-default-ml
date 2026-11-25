@@ -23,3 +23,56 @@
   matched train low       44,699 loans / 1,130 defaults (rate 2.528%)
 
 --- tuning per group, CV on training data only ---
+    ep2004: spline_df 6 | rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}
+    ep2022: spline_df 6 | rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 800}
+    low: spline_df 3 | rf_leaf 100 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}
+
+--- within-group, matched training sets ---
+  ep2004   test  50,455 / 3,045 def | probit 0.6808 flex_probit 0.6873 rf 0.7090 xgb 0.7011
+  ep2022   test  19,158 /   485 def | probit 0.7745 flex_probit 0.7762 rf 0.7837 xgb 0.7873
+  low      test 115,531 / 1,914 def | probit 0.7598 flex_probit 0.7632 rf 0.7736 xgb 0.7659
+    ep2004       RF  -probit       +0.0282 [+0.0231, +0.0332]
+    ep2004       RF  -flex_probit  +0.0217 [+0.0171, +0.0265]
+    ep2004       XGB -probit       +0.0203 [+0.0160, +0.0243]
+    ep2004       XGB -flex_probit  +0.0138 [+0.0102, +0.0173]
+    ep2022       RF  -probit       +0.0093 [-0.0013, +0.0196]
+    ep2022       RF  -flex_probit  +0.0075 [-0.0027, +0.0170]
+    ep2022       XGB -probit       +0.0128 [+0.0050, +0.0212]
+    ep2022       XGB -flex_probit  +0.0110 [+0.0038, +0.0181]
+    low          RF  -probit       +0.0139 [+0.0091, +0.0191]
+    low          RF  -flex_probit  +0.0104 [+0.0060, +0.0152]
+    low          XGB -probit       +0.0061 [+0.0020, +0.0104]
+    low          XGB -flex_probit  +0.0027 [-0.0012, +0.0066]
+
+--- pooled: both high-rate episodes together ---
+    pooled: spline_df 5 | rf_leaf 100 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 400}
+  pooled test 69,613 / 3,530 def | probit 0.7029 flex_probit 0.7061 rf 0.7264 xgb 0.7207
+    pooled       RF  -probit       +0.0235 [+0.0189, +0.0276]
+    pooled       RF  -flex_probit  +0.0203 [+0.0160, +0.0244]
+    pooled       XGB -probit       +0.0178 [+0.0134, +0.0217]
+    pooled       XGB -flex_probit  +0.0146 [+0.0107, +0.0183]
+
+--- cross-episode transfer (train one, test the other) ---
+  ep2004 -> ep2022: probit 0.7497 flex_probit 0.7459 rf 0.7257 xgb 0.7366
+    ep2004->ep2022 RF  -probit       -0.0240 [-0.0352, -0.0134]
+    ep2004->ep2022 RF  -flex_probit  -0.0203 [-0.0296, -0.0110]
+    ep2004->ep2022 XGB -probit       -0.0131 [-0.0239, -0.0020]
+    ep2004->ep2022 XGB -flex_probit  -0.0094 [-0.0177, -0.0012]
+  ep2022 -> ep2004: probit 0.6302 flex_probit 0.6153 rf 0.6517 xgb 0.6499
+    ep2022->ep2004 RF  -probit       +0.0215 [+0.0133, +0.0301]
+    ep2022->ep2004 RF  -flex_probit  +0.0364 [+0.0286, +0.0454]
+    ep2022->ep2004 XGB -probit       +0.0197 [+0.0113, +0.0282]
+    ep2022->ep2004 XGB -flex_probit  +0.0346 [+0.0273, +0.0425]
+
+--- sensitivity: ep2004 restricted to the same 16 months as the paper's window ---
+  ep2004_16mo: 115,400 loans, 7,975 defaults (rate 6.911%)
+    ep2004_16mo: spline_df 6 | rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}
+    ep2004_16mo  RF  -probit       +0.0220 [+0.0151, +0.0277]
+    ep2004_16mo  RF  -flex_probit  +0.0158 [+0.0091, +0.0215]
+    ep2004_16mo  XGB -probit       +0.0191 [+0.0130, +0.0251]
+    ep2004_16mo  XGB -flex_probit  +0.0129 [+0.0074, +0.0185]
+
+REMINDER: these are no-rate models. None of these AUCs or edges is
+comparable to the paper's headline numbers, which include rate.
+
+wrote ext/output/phase3alt_*

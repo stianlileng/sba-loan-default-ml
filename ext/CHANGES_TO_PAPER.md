@@ -25,7 +25,11 @@ change. First, "ML beats Probit" is regime-specific: in the low-rate regime the 
 against a flexible benchmark. Second, the regime difference (RQ2) is directional but not
 statistically established (DeLong p = 0.073). Third, and most seriously, the advantage does not
 survive holding out whole lenders, which is the setting closest to deployment. The paper should also
-lead with PR-AUC rather than AUC, where the gain is 20% relative rather than 1.6%.
+lead with PR-AUC rather than AUC, where the gain is 20% relative rather than 1.6%. One genuinely
+new result cuts both ways: on a rate-free specification the central claim replicates in a second
+hiking cycle (2004-06, RF over a flexible Probit +0.0217), but the two high-rate episodes differ
+from each other more than 2022-23 differs from the low regime, and a model trained on one episode is
+*worse* than the Probit on the other.
 
 ---
 
@@ -45,6 +49,8 @@ lead with PR-AUC rather than AUC, where the gain is 20% relative rather than 1.6
 | 10 | The edge is bigger in the high-rate regime | **Directional, not established. Reverses under a time split and a 24-month window** |
 | 11 | (new) The design is comparable across regimes | **Not stated in the paper, and not true: defaults, base rates and feature sets all differ** |
 | 12 | (new) The 2010-15 spec is a robustness check | **It is a different average over a very heterogeneous low regime, not a confirmation** |
+| 13 | (new) The ML advantage is about the rate environment | **Not supported. The two hiking cycles differ from each other by more than 2022-23 differs from the low regime** |
+| 14 | (new) The ML advantage would transfer to another high-rate period | **Fails. Trained on 2004-06 and tested on 2022-23, RF is significantly worse than the Probit: −0.0240 [−0.035, −0.013]** |
 
 ---
 
@@ -176,11 +182,17 @@ And it does not survive two robustness checks:
 | time split (events matched) | **−0.0094 [−0.0198, −0.0001]** |
 | 24-month default window | −0.0073 [−0.0245, +0.0083] |
 | time split, XGB − Probit | **−0.0166 [−0.0259, −0.0074]** |
+| no-rate design, ep2022 against the low anchor (section 11) | −0.0046 [−0.0162, +0.0070] |
 
 **Suggested replacement claim.** The ML advantage is concentrated in the high-rate regime, with the
 regime difference positive on average across designs and seeds but not statistically significant
 (p ≈ 0.07), and reversing under a forward-in-time split and under a 24-month default definition. Do
 not claim the regime difference is established.
+
+**Section 11 goes further and should be read with this one.** On a rate-free specification that
+admits the 2004-06 cycle, the two high-rate episodes differ from each other more than 2022-23 differs
+from the low regime. So it is not just that the regime difference is imprecisely estimated; the
+rate environment does not look like the right explanation for it.
 
 **The one place RQ2 is significant is in dollars**, and the paper should use it:
 
@@ -248,8 +260,9 @@ the paper's filters to 2004-2008 cuts 383,442 loans to 5,553, and every candidat
 leaves zero usable loans. Since `rate` is the second most important feature in every model, the
 2004-06 tightening cycle cannot be studied with this specification at all.
 
-**Suggested sentence.** The high-rate evidence rests on a single episode (Mar 2022 to Jun 2023)
-because the SBA FOIA files do not report an initial interest rate before 2008.
+**Suggested sentence.** With an initial interest rate in the model, the high-rate evidence rests on a
+single episode (Mar 2022 to Jun 2023), because the SBA FOIA files do not report that rate before
+2008. A rate-free specification does reach the 2004-06 cycle; see section 11.
 
 **The low regime is not one thing.** Per-year RF − Probit inside the low regime swings from −0.0301
 (2012) to +0.0397 (2015), a range of 0.07 AUC. The aggregate +0.010 is an average over very
@@ -318,6 +331,66 @@ is in `ext/output/phase7_leak_field_audit.csv`; the only other field flagged rev
 
 ---
 
+## 11. Must add: the second hiking cycle, which both helps and hurts
+
+Phase 3-alt drops `rate` and `variable_rate` from every model so that the 2004-06 cycle becomes
+usable, matches all three training sets to 44,699 loans / 1,130 defaults / 2.528%, and retunes per
+group. These numbers are not comparable to the paper's headline AUCs. Only the edges are.
+
+**What helps: the central claim replicates on a second episode.**
+
+| RF − Flex Probit, no-rate design | edge |
+|---|---|
+| ep2004 (Jul 2004 to Jun 2006) | **+0.0217 [+0.017, +0.026]** |
+| ep2004 cut to 16 months, matching the paper's window length | +0.0158 [+0.009, +0.022] |
+| ep2022 (the paper's window) | +0.0075 [−0.003, +0.017] |
+| low (the paper's low regime) | +0.0104 [+0.006, +0.015] |
+
+**Suggested sentence.** Because the FOIA files do not report an interest rate before 2008, we re-ran
+the comparison on a specification that excludes rate entirely, which lets us add the 2004-06
+tightening cycle. Random Forest beats a flexible Probit by +0.0217 AUC there [+0.017, +0.026], so the
+advantage is not specific to the 2022-23 window or to the rate variable carrying the nonlinearity.
+
+**What hurts, first: the rate environment is not the mechanism.** The two high-rate episodes differ
+from each other by more than ep2022 differs from the low regime (RF − Flex Probit, +0.0142
+[+0.003, +0.025] between episodes, against −0.0029 [−0.014, +0.008] for ep2022 against low; normal
+approximations from the bootstrap CI widths, not a paired bootstrap). The ordering across all three
+groups is ep2004 > low > ep2022, which is not what a rate-environment story predicts. Combined with
+the 1,129-versus-737 event comparison in phase 1F x 2, the better description is that the ML edge
+grows with the number of defaults available to learn from.
+
+**This weakens the paper's framing, not its main result.** RQ1 gets stronger. RQ2 gets weaker: the
+mechanism the paper attributes the gap to does not survive a second episode. The paper should stop
+describing the regime as the cause and describe it as the setting.
+
+**What hurts, second: the edge does not transfer across episodes.**
+
+| trained on | tested on | RF − Probit | RF − Flex Probit |
+|---|---|---|---|
+| ep2004 | ep2022 | **−0.0240 [−0.035, −0.013]** | **−0.0203 [−0.030, −0.011]** |
+| ep2022 | ep2004 | +0.0215 [+0.013, +0.030] | +0.0364 [+0.029, +0.045] |
+
+Crossing from 2004-06 to 2022-23, RF loses 0.058 AUC against the Probit's 0.025, and ends up
+significantly *worse* than the Probit. This is the third independent sign of the same thing: the
+paper's own out-of-time drop (RF −0.049 against Probit −0.037), the lender split in section 2, and
+now cross-episode transfer. All three say the ML advantage is built from structure specific to the
+sample it was fit on.
+
+**Suggested sentence.** The advantage is also local. A Random Forest trained on the 2004-06 cycle and
+evaluated on 2022-23 performs significantly worse than a Probit trained the same way
+(−0.0240 AUC, 95% CI [−0.035, −0.013]), consistent with the out-of-time and held-out-lender results.
+
+**A small free point.** The flexible Probit is the worst transferer in the ep2022 to ep2004
+direction, scoring 0.6153 against the plain Probit's 0.6302. Flexibility is not free out of sample,
+and that applies to the benchmark as much as to the ML models. One sentence is enough.
+
+**A pre-registration point worth a footnote.** A 25-point prevalence screen fixed before modelling
+dropped `collateral` (10.8% of 2004-06 loans against 77.6% of 2022-23) and
+`processing_Preferred Lenders Program` (17.5% against 48.8%). Both are reporting-practice changes,
+and without the screen both would have been read as economics.
+
+---
+
 ## Tables and figures to add, in priority order
 
 1. Flexible-benchmark AUC and edge table (phase 1) — addresses the biggest threat.
@@ -329,8 +402,10 @@ is in `ext/output/phase7_leak_field_audit.csv`; the only other field flagged rev
 7. Field-audit appendix and the `term` demonstration (phase 7b).
 8. Real-dollar table (phase 5c) — the one significant RQ2 result.
 9. 20-seed spread table (phase 2) — honest magnitudes.
+10. Second-episode table and cross-episode transfer (phase 3-alt) — the replication plus the
+    strongest evidence against the rate-environment mechanism.
 
 ---
 
-*Updated as results land. Phase 3-alt (the no-rate episode comparison) is still running; its section
-will be added when it finishes. Nothing above depends on it.*
+*All extension phases are complete and written up. Every number here traces to `ext/output/` and
+`logs/ext_*.log`; `ext/RESULTS.md` has the full tables.*

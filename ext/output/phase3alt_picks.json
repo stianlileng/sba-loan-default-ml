@@ -1,0 +1,29 @@
+{
+  "ep2004": {
+    "spline_df": 6,
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    }
+  },
+  "ep2022": {
+    "spline_df": 6,
+    "rf_leaf": 50,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 800
+    }
+  },
+  "low": {
+    "spline_df": 3,
+    "rf_leaf": 100,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    }
+  }
+}
