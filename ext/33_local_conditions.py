@@ -133,7 +133,7 @@ def attach_ur(X, meta, long, med):
         m.loc[miss, "ur_chg_12m"] = 0.0
         m.loc[miss, "ur_chg_fwd36"] = 0.0
 
-    cols = UR_PRIMARY + UR_FWD
+    cols = UR_PRIMARY + UR_DROPPED + UR_FWD
     assert m[cols].isna().sum().sum() == 0, "UR still missing after imputation"
     return m[cols], int(miss.sum())
 

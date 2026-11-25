@@ -51,6 +51,12 @@ STEPS = [
      "Phase 3-alt: both high-rate episodes on the no-rate common feature set"),
     ("32_fair_seeds.py", "ext_phase1fs",
      "Phase 1F x 2: the fair matched design over 20 split seeds (headline estimate)"),
+    ("33_local_conditions.py", "ext_phase5d",
+     "Phase 5d: state unemployment against the region shift (needs data_ext/fred/)"),
+    ("34_crossgroup.py", "ext_phase3alt_cg",
+     "Phase 3-alt cross-group edge differences (reads phase3alt_edges.csv)"),
+    ("35_prauc_ci.py", "ext_phase5e",
+     "Phase 5e: bootstrap CIs for the PR-AUC gaps (reads phase1_preds.pkl)"),
 ]
 
 PREREQS = ["sba7a_clean.csv", "model_data.pkl", "optionB_results.pkl",

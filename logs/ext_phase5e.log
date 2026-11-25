@@ -1,0 +1,29 @@
+test sets: {'high': (18973, 484), 'low': (114813, 1911)}
+
+reproduction check against phase5_metrics.csv (platt):
+  high probit       PR 0.079904 vs 0.079904 | AUC 0.766884 vs 0.766884  OK
+  high flex_probit  PR 0.084587 vs 0.084587 | AUC 0.774061 vs 0.774061  OK
+  high rf           PR 0.101252 vs 0.101252 | AUC 0.786417 vs 0.786417  OK
+  high xgb          PR 0.087508 vs 0.087508 | AUC 0.784188 vs 0.784188  OK
+  low  probit       PR 0.073185 vs 0.073185 | AUC 0.775782 vs 0.775782  OK
+  low  flex_probit  PR 0.074486 vs 0.074486 | AUC 0.781308 vs 0.781308  OK
+  low  rf           PR 0.081360 vs 0.081360 | AUC 0.785846 vs 0.785846  OK
+  low  xgb          PR 0.078225 vs 0.078225 | AUC 0.785661 vs 0.785661  OK
+
+PR-AUC differences, 1,000 paired draws, seed 42 (the paper's own draws):
+  high rf   - probit       +0.0213 [+0.0060, +0.0374] (+26.7% rel)  share<=0 0.002
+  high rf   - flex_probit  +0.0167 [+0.0011, +0.0330] (+19.7% rel)  share<=0 0.018
+  high xgb  - probit       +0.0076 [-0.0019, +0.0189] (+9.5% rel)  share<=0 0.061
+  high xgb  - flex_probit  +0.0029 [-0.0063, +0.0135] (+3.5% rel)  share<=0 0.232
+  low  rf   - probit       +0.0082 [+0.0035, +0.0140] (+11.2% rel)  share<=0 0.000
+  low  rf   - flex_probit  +0.0069 [+0.0020, +0.0130] (+9.2% rel)  share<=0 0.002
+  low  xgb  - probit       +0.0050 [+0.0023, +0.0075] (+6.9% rel)  share<=0 0.000
+  low  xgb  - flex_probit  +0.0037 [+0.0010, +0.0066] (+5.0% rel)  share<=0 0.006
+
+the comparison that matters: same contrast, AUC against PR-AUC
+  high rf   - flex_probit   PR-AUC +0.0167 [+0.0011, +0.0330]  excludes 0
+  high xgb  - flex_probit   PR-AUC +0.0029 [-0.0063, +0.0135]
+  low  rf   - flex_probit   PR-AUC +0.0069 [+0.0020, +0.0130]  excludes 0
+  low  xgb  - flex_probit   PR-AUC +0.0037 [+0.0010, +0.0066]  excludes 0
+
+wrote ext/output/phase5_prauc_ci.csv
