@@ -775,6 +775,21 @@ unsupported or that weaken the RQ3 region finding.
   is out of scope here; if phase 5d finds absorption, that is the natural follow-up and will be named
   as such rather than quietly attempted.
 
+## Deviation note 1, 2026-11-25: a hole in the FRED data, found before any model ran
+
+The FRED download has **no data at all for 2025-10**, for any of the 51 states. That month lies
+outside every approval window, so none of the three primary features touches it. It is reached only
+by `ur_chg_fwd36` for loans approved in 2022-10, which is inside the high-rate window.
+
+Fix, decided before any result was seen: linearly interpolate that single month from 2025-09 and
+2025-11, and assert afterwards that the panel has no holes left. This affects **the lookahead arm
+only**, which was already pre-registered as secondary and as never quotable as a predictive gain.
+The alternative, dropping 2022-10 approvals, would have changed the sample and broken the
+reproduction check in rule 1 of this addendum, which is a worse trade.
+
+Recorded here because addendum 5 did not anticipate it and rule 2 requires deviations to be reported
+rather than absorbed.
+
 ## Deviation note 2, 2026-11-25: the imputation indicator is dropped
 
 Addendum 5 pre-registered four added columns: the three UR features plus a `ur_imputed` indicator for

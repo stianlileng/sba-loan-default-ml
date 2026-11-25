@@ -64,16 +64,32 @@ python ext/run_all_ext.py    # then the extensions, in dependency order
 | `29_leakage_composition.py` | Phase 7b/7e. Field-by-field leakage audit and what the low regime is made of. |
 | `30_alt_default.py` | Phase 7f. 12, 24 and 36 month default windows. |
 | `31_episode2_model.py` | Phase 3-alt. Both high-rate episodes on the feature set that exists in both. |
+| `32_fair_seeds.py` | Phase 1F x 2. The fair matched design over 20 split seeds. The headline estimate. |
+| `33_local_conditions.py` | Phase 5d. State unemployment against the region shift: does it predict, and does it absorb what `division` is doing? |
+| `34_crossgroup.py` | Phase 3-alt cross-group edge differences, from the saved bootstrap CI widths. |
+| `35_prauc_ci.py` | Phase 5e. Bootstrap CIs for the PR-AUC gaps, on the paper's own draws. |
+| `36_validation_redo.py` | Phase 4R. The retune PREREG section 4 promised, plus a stratified repeated lender split. |
 
-Write-ups: `ext/RESULTS.md` (every table, with a plain reading of each) and
-`ext/CHANGES_TO_PAPER.md` (which claims hold, which need rewording, old and new wording side by
-side). The paper itself is not edited by any of this.
+`python ext/run_all_ext.py` runs them in order; `--only` picks a subset and `--keep-going` carries on
+past a failure.
+
+Write-ups: `ext/RESULTS.md` (every table, with a plain reading of each, and an "Audit response"
+section recording what an adversarial audit of `ext/` found and what changed) and
+`ext/CHANGES_TO_PAPER.md` (which claims hold, which need rewording, with section 12 quoting the
+manuscript's exact sentences beside proposed replacements). The paper itself is not edited by any of
+this; section 12 is written against `Lileng_Stian_Final_Report_v3.docx`.
 
 ### Extra data
 
-`27_real_dollars.py` needs `data_ext/fred/CPIAUCNS.csv` and `31_episode2_model.py` needs the raw FOIA
-CSVs. `data_ext/` is gitignored. The CPI series is
-`https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS`.
+`27_real_dollars.py` needs `data_ext/fred/CPIAUCNS.csv`, `33_local_conditions.py` needs the 51 state
+unemployment series in `data_ext/fred/stateur_1..5.csv` (50 states plus DC, `XXUR`, monthly), and
+`31_episode2_model.py` needs the raw FOIA CSVs. `data_ext/` is gitignored. The CPI series is
+`https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS`; FRED's CSV endpoint caps a request at
+12 series, so the state series come in five batches.
+
+Note one gap in the state data: **2025-10 is empty for all 51 states**. It lies outside every
+approval window, so no approval-time feature touches it, and `33_local_conditions.py` interpolates it
+linearly for the one lookahead feature that reaches it (see PREREG deviation note 1).
 
 ### Two things the data will not support
 

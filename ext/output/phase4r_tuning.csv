@@ -1,0 +1,14 @@
+tag,what,value,cv_auc,sd
+time/high,rf_leaf,50,0.7886684966572128,0.011423064523161247
+time/high,rf_leaf,100,0.7843789181107461,0.010261090361836693
+time/high,rf_leaf,200,0.7759405873988986,0.009223741549131342
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.03}",0.7815918239422712,0.013244888028619206
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.1}",0.7855884230211931,0.015834966490714416
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.03}",0.7862916667318006,0.013683885873323075
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.1}",0.7841711851194628,0.01678483456279131
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.03}",0.7862358070235362,0.015052680067115118
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.1}",0.7807734341581954,0.01620726493472475
+time/high,spline_df,3,0.7780101753365297,0.01667471241217982
+time/high,spline_df,4,0.7777331874818844,0.017188752536876278
+time/high,spline_df,5,0.7788203388695422,0.018165492323560475
+time/high,spline_df,6,0.7795976410909089,0.018451200609844978
