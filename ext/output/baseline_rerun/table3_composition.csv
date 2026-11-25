@@ -1,0 +1,34 @@
+rate_type,variable,mean_low,mean_high,smd,flag
+fixed,Loan amount ($),345794.552,536111.696,0.263,MEANINGFUL
+fixed,SBA guaranteed share,0.649,0.649,0.003,
+fixed,Initial interest rate (%),5.969,7.175,0.707,MEANINGFUL
+fixed,Jobs supported,10.562,10.895,0.017,
+fixed,Loan per job ($),70793.193,107628.021,0.168,modest
+fixed,Startup (loan funds open business),0.173,0.17,-0.008,
+fixed,Corporation,0.84,0.919,0.243,modest
+fixed,Franchise,0.069,0.089,0.073,
+fixed,Collateral pledged,0.825,0.9,0.22,modest
+fixed,Sold on secondary market,0.04,0.031,-0.048,
+fixed,Revolving line,0.033,0.027,-0.034,
+variable,Loan amount ($),413701.655,515507.417,0.128,modest
+variable,SBA guaranteed share,0.681,0.656,-0.166,modest
+variable,Initial interest rate (%),6.155,8.694,1.33,MEANINGFUL
+variable,Jobs supported,11.529,10.577,-0.047,
+variable,Loan per job ($),71921.074,99433.912,0.128,modest
+variable,Startup (loan funds open business),0.151,0.172,0.058,
+variable,Corporation,0.877,0.942,0.227,modest
+variable,Franchise,0.091,0.144,0.166,modest
+variable,Collateral pledged,0.711,0.753,0.095,
+variable,Sold on secondary market,0.318,0.378,0.127,modest
+variable,Revolving line,0.349,0.341,-0.017,
+all,Loan amount ($),399664.004,518696.566,0.152,modest
+all,SBA guaranteed share,0.675,0.655,-0.129,modest
+all,Initial interest rate (%),6.116,8.459,1.221,MEANINGFUL
+all,Jobs supported,11.329,10.627,-0.035,
+all,Loan per job ($),71688.16,100743.442,0.135,modest
+all,Startup (loan funds open business),0.155,0.172,0.044,
+all,Corporation,0.869,0.938,0.235,modest
+all,Franchise,0.086,0.136,0.158,modest
+all,Collateral pledged,0.735,0.776,0.096,
+all,Sold on secondary market,0.26,0.324,0.141,modest
+all,Revolving line,0.284,0.293,0.019,

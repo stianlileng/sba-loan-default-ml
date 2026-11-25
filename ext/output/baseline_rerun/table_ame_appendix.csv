@@ -1,0 +1,11 @@
+feature,AME high (pp),AME low (pp),1-SD high (pp),1-SD low (pp)
+log_loan_amt,-0.80***,-0.53***,-1.2,-0.82
+rate,+0.42***,+0.42***,0.95,0.57
+collateral,-0.90***,-0.06,-0.9,-0.06
+variable_rate,+0.65***,+0.40**,0.65,0.4
+franchise,+0.42,+0.59**,0.42,0.59
+corporation,+0.38,-0.04,0.38,-0.04
+business_age_young,+0.24,+0.47**,0.24,0.47
+jobs,+0.01,-0.00,0.16,-0.0
+business_age_startup,-0.04,+0.69***,-0.04,0.69
+business_age_unanswered,n/a,+0.29,,0.29
