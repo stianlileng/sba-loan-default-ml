@@ -1,0 +1,66 @@
+--- rebuild and verify against frozen split ---
+
+==========================================================================================
+48-month window feasibility (why it is excluded)
+  36-month: high regime  63,243 of  63,243 loans have a full window (100.0%)
+  36-month: low  regime 382,709 of 382,709 loans have a full window (100.0%)
+  48-month: high regime  15,718 of  63,243 loans have a full window (24.9%)
+  48-month: low  regime 382,709 of 382,709 loans have a full window (100.0%)
+  -> 48 months is unusable for the high regime, so windows are 12, 24, 36.
+
+==========================================================================================
+LoanStatus codes present (why no liquidation variant)
+loanstatus
+PIF       321284
+EXEMPT     96835
+CHGOFF     27833
+
+==========================================================================================
+default counts by window (paper's rows)
+ window regime  part  loans  defaults  rate_pct  full_window_pct
+     12   high train  44270        26     0.059            100.0
+     12   high  test  18973        12     0.063            100.0
+     12    low train  44270        32     0.072            100.0
+     12    low  test 114813        54     0.047            100.0
+     24   high train  44270       361     0.815            100.0
+     24   high  test  18973       170     0.896            100.0
+     24    low train  44270       297     0.671            100.0
+     24    low  test 114813       728     0.634            100.0
+     36   high train  44270      1129     2.550            100.0
+     36   high  test  18973       484     2.551            100.0
+     36    low train  44270       737     1.665            100.0
+     36    low  test 114813      1911     1.664            100.0
+
+  check vs frozen: 36-month high test 484 (expect 484), low test 1911 (expect 1911)
+
+==========================================================================================
+window = 12 months
+  high: only 26 train / 12 test defaults, skipping
+  low:    32 train def /    54 test def | probit 0.8077 flex_probit 0.8303 rf 0.8509 xgb 0.8503
+
+==========================================================================================
+window = 24 months
+  high:   361 train def /   170 test def | probit 0.8102 flex_probit 0.8158 rf 0.8211 xgb 0.8149
+  low:   297 train def /   728 test def | probit 0.8050 flex_probit 0.8138 rf 0.8232 xgb 0.8209
+
+==========================================================================================
+window = 36 months
+  high: 1,129 train def /   484 test def | probit 0.7669 flex_probit 0.7741 rf 0.7864 xgb 0.7842
+  low:   737 train def / 1,911 test def | probit 0.7758 flex_probit 0.7813 rf 0.7858 xgb 0.7857
+
+==========================================================================================
+EDGES by default window
+
+  24 months
+    RF  -probit       high +0.0109 [-0.0040, +0.0253]  low +0.0182 [+0.0091, +0.0269]  high-low -0.0073 [-0.0245, +0.0083]
+    RF  -flex_probit  high +0.0053 [-0.0090, +0.0184]  low +0.0094 [+0.0012, +0.0170]  high-low -0.0041 [-0.0205, +0.0121]
+    XGB -probit       high +0.0047 [-0.0090, +0.0166]  low +0.0159 [+0.0071, +0.0242]  high-low -0.0112 [-0.0276, +0.0046]
+    XGB -flex_probit  high -0.0009 [-0.0139, +0.0115]  low +0.0072 [+0.0004, +0.0134]  high-low -0.0081 [-0.0225, +0.0051]
+
+  36 months
+    RF  -probit       high +0.0195 [+0.0109, +0.0287]  low +0.0101 [+0.0046, +0.0155]  high-low +0.0095 [-0.0004, +0.0207]
+    RF  -flex_probit  high +0.0124 [+0.0045, +0.0208]  low +0.0045 [-0.0005, +0.0093]  high-low +0.0078 [-0.0014, +0.0180]
+    XGB -probit       high +0.0173 [+0.0095, +0.0255]  low +0.0099 [+0.0048, +0.0150]  high-low +0.0074 [-0.0016, +0.0175]
+    XGB -flex_probit  high +0.0101 [+0.0045, +0.0162]  low +0.0044 [-0.0001, +0.0083]  high-low +0.0058 [-0.0013, +0.0133]
+
+wrote ext/output/phase7f_*

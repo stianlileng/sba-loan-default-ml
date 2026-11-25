@@ -32,3 +32,51 @@
 ==========================================================================================
 7d  lender-clustered bootstrap vs iid bootstrap (B=1000, seed 42)
   high: 1,160 lenders, median resampled n 18,610, 0 draws discarded for too few events
+  low: 2,456 lenders, median resampled n 114,629, 0 draws discarded for too few events
+
+  RF  -probit
+    high edge +0.0195  iid [+0.0109, +0.0287]  clustered [+0.0057, +0.0334]  width x1.55
+    low  edge +0.0101  iid [+0.0046, +0.0155]  clustered [+0.0020, +0.0212]  width x1.76
+    high-low +0.0095  iid [-0.0004, +0.0207]  clustered [-0.0098, +0.0256]  width x1.67
+
+  RF  -flex_probit
+    high edge +0.0124  iid [+0.0045, +0.0208]  clustered [+0.0020, +0.0229]  width x1.28
+    low  edge +0.0045  iid [-0.0005, +0.0093]  clustered [-0.0026, +0.0128]  width x1.58
+    high-low +0.0078  iid [-0.0014, +0.0180]  clustered [-0.0058, +0.0203]  width x1.34
+
+  RF  -l2_logit
+    high edge +0.0127  iid [+0.0049, +0.0210]  clustered [+0.0022, +0.0233]  width x1.32
+    low  edge +0.0042  iid [-0.0004, +0.0085]  clustered [-0.0027, +0.0129]  width x1.76
+    high-low +0.0084  iid [-0.0008, +0.0182]  clustered [-0.0058, +0.0208]  width x1.40
+
+  XGB -probit
+    high edge +0.0173  iid [+0.0095, +0.0255]  clustered [+0.0078, +0.0270]  width x1.20
+    low  edge +0.0099  iid [+0.0048, +0.0150]  clustered [+0.0032, +0.0189]  width x1.54
+    high-low +0.0074  iid [-0.0016, +0.0175]  clustered [-0.0061, +0.0186]  width x1.29
+
+  XGB -flex_probit
+    high edge +0.0101  iid [+0.0045, +0.0162]  clustered [+0.0040, +0.0162]  width x1.05
+    low  edge +0.0044  iid [-0.0001, +0.0083]  clustered [-0.0015, +0.0106]  width x1.44
+    high-low +0.0058  iid [-0.0013, +0.0133]  clustered [-0.0029, +0.0138]  width x1.15
+
+  XGB -l2_logit
+    high edge +0.0105  iid [+0.0051, +0.0162]  clustered [+0.0046, +0.0161]  width x1.03
+    low  edge +0.0041  iid [-0.0000, +0.0080]  clustered [-0.0014, +0.0105]  width x1.47
+    high-low +0.0064  iid [-0.0006, +0.0139]  clustered [-0.0026, +0.0139]  width x1.14
+
+==========================================================================================
+check: iid bootstrap CI vs DeLong CI (should be close)
+  RF  -probit       high DeLong [+0.0107, +0.0284]  boot [+0.0109, +0.0287]
+  RF  -probit       low  DeLong [+0.0047, +0.0154]  boot [+0.0046, +0.0155]
+  RF  -flex_probit  high DeLong [+0.0045, +0.0203]  boot [+0.0045, +0.0208]
+  RF  -flex_probit  low  DeLong [-0.0002, +0.0092]  boot [-0.0005, +0.0093]
+  RF  -l2_logit     high DeLong [+0.0049, +0.0205]  boot [+0.0049, +0.0210]
+  RF  -l2_logit     low  DeLong [-0.0001, +0.0086]  boot [-0.0004, +0.0085]
+  XGB -probit       high DeLong [+0.0094, +0.0253]  boot [+0.0095, +0.0255]
+  XGB -probit       low  DeLong [+0.0049, +0.0148]  boot [+0.0048, +0.0150]
+  XGB -flex_probit  high DeLong [+0.0044, +0.0158]  boot [+0.0045, +0.0162]
+  XGB -flex_probit  low  DeLong [+0.0002, +0.0085]  boot [-0.0001, +0.0083]
+  XGB -l2_logit     high DeLong [+0.0049, +0.0160]  boot [+0.0051, +0.0162]
+  XGB -l2_logit     low  DeLong [+0.0003, +0.0079]  boot [-0.0000, +0.0080]
+
+wrote ext/output/phase7_inference_*

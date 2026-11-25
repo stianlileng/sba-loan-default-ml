@@ -1,0 +1,43 @@
+foia_field,classification,model_feature,used_in_model,note
+AsOfDate,metadata,,False,"file vintage stamp, same for every row"
+Program,origination,,False,which SBA program made the loan
+LocationID,origination,,False,identifier
+BorrName,origination,,False,borrower name
+BorrStreet,origination,,False,borrower address at approval
+BorrCity,origination,,False,borrower address at approval
+BorrState,origination,,False,borrower address at approval
+BorrZip,origination,,False,borrower address at approval
+BankName,origination,,False,lender of record at approval; used for phase 4b clustering
+BankFDICNumber,origination,,False,lender id; used for phase 4b clustering
+BankNCUANumber,origination,,False,credit union id
+BankStreet,origination,,False,lender address
+BankCity,origination,,False,lender address
+BankState,origination,,False,lender address
+BankZip,origination,,False,lender address
+GrossApproval,origination,log_loan_amt,True,approved amount; model uses log of it
+SBAGuaranteedApproval,origination,guar_share,True,guaranteed amount; model uses the share
+ApprovalDate,origination,,False,defines the regime and the 36-month window
+ApprovalFY,origination,,False,fiscal year of approval
+FirstDisbursementDate,post-approval,,False,occurs after approval but before any default; not used
+ProcessingMethod,origination,processing_*,True,program/processing track at approval; model uses it
+InitialInterestRate,origination,rate,True,"rate at origination, as the name says; model uses it"
+FixedorVariableInterestInd,origination,variable_rate,True,rate type at origination; model uses it
+TermInMonths,REVISABLE,(dropped: leakage),False,"rewritten on modification or charge-off; DROPPED, see demo below"
+NaicsCode,origination,industry_*,True,industry at approval; model uses 2-digit
+NaicsDescription,origination,,False,label for NaicsCode
+FranchiseCode,origination,franchise,True,franchise at approval; model uses presence
+FranchiseName,origination,,False,label for FranchiseCode
+ProjectCounty,origination,,False,project location at approval
+ProjectState,origination,division_*,True,project location; model uses census division
+SBADistrictOffice,origination,,False,servicing office at approval
+CongressionalDistrict,origination,,False,geography at approval
+BusinessType,origination,corporation,True,legal form at approval; model uses corporation flag
+BusinessAge,origination,business_age_*,True,age bucket at approval; model uses 4 groups
+LoanStatus,outcome,,False,"current status, including CHGOFF; not a feature"
+PaidInFullDate,outcome,,False,realised after origination; not a feature
+ChargeOffDate,outcome,,False,defines default_3yr
+GrossChargeOffAmount,outcome,,False,loss size; used only for the dollar table
+RevolverStatus,origination,revolver,True,revolving structure at approval; model uses it
+JobsSupported,origination,jobs,True,lender estimate at application; model uses it
+CollateralInd,origination,collateral,True,secured or not at approval; model uses it
+SoldSecMrktInd,REVISABLE,,False,"whether the loan was later sold on the secondary market; NOT used, and must not be"

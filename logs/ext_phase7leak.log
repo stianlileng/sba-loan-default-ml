@@ -1,0 +1,127 @@
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+
+7b field audit: 42 fields | 13 used as features | 2 flagged revisable | 4 outcome fields
+           foia_field classification  used_in_model                                                                               note
+FirstDisbursementDate  post-approval          False                             occurs after approval but before any default; not used
+         TermInMonths      REVISABLE          False                   rewritten on modification or charge-off; DROPPED, see demo below
+           LoanStatus        outcome          False                                    current status, including CHGOFF; not a feature
+       PaidInFullDate        outcome          False                                          realised after origination; not a feature
+        ChargeOffDate        outcome          False                                                                defines default_3yr
+ GrossChargeOffAmount        outcome          False                                          loss size; used only for the dollar table
+       SoldSecMrktInd      REVISABLE          False whether the loan was later sold on the secondary market; NOT used, and must not be
+
+==========================================================================================
+7b  demonstrating the term leakage
+  high: AUC of term alone (sign-flipped) 0.8244 | mean term non-default 140.8 mo vs default 89.2 mo
+  low: AUC of term alone (sign-flipped) 0.7315 | mean term non-default 124.5 mo vs default 70.7 mo
+  a single origination-time field should not reach this AUC on its own;
+  the gap in mean term by default status is the rewrite showing through.
+
+==========================================================================================
+7b  leave-one-feature-out test AUC (Probit and RF)
+
+  high: full Probit 0.7669 | full RF 0.7864
+    drop log_loan_amt   Probit 0.7539 (-0.0130)  RF 0.7724 (-0.0140)
+    drop guar_share     Probit 0.7608 (-0.0061)  RF 0.7852 (-0.0012)
+    drop rate           Probit 0.7543 (-0.0126)  RF 0.7709 (-0.0155)
+    drop jobs           Probit 0.7666 (-0.0003)  RF 0.7861 (-0.0003)
+    drop variable_rate  Probit 0.7659 (-0.0010)  RF 0.7845 (-0.0019)
+    drop corporation    Probit 0.7662 (-0.0007)  RF 0.7861 (-0.0003)
+    drop collateral     Probit 0.7644 (-0.0025)  RF 0.7826 (-0.0038)
+    drop revolver       Probit 0.7660 (-0.0009)  RF 0.7857 (-0.0007)
+    drop franchise      Probit 0.7667 (-0.0002)  RF 0.7874 (+0.0010)
+    drop business_age   Probit 0.7665 (-0.0004)  RF 0.7871 (+0.0007)
+    drop industry       Probit 0.7667 (-0.0002)  RF 0.7848 (-0.0017)
+    drop division       Probit 0.7605 (-0.0064)  RF 0.7817 (-0.0047)
+    drop processing     Probit 0.7652 (-0.0017)  RF 0.7856 (-0.0009)
+
+  low: full Probit 0.7758 | full RF 0.7858
+    drop log_loan_amt   Probit 0.7612 (-0.0145)  RF 0.7738 (-0.0121)
+    drop guar_share     Probit 0.7764 (+0.0007)  RF 0.7855 (-0.0004)
+    drop rate           Probit 0.7661 (-0.0097)  RF 0.7757 (-0.0102)
+    drop jobs           Probit 0.7758 (-0.0000)  RF 0.7858 (-0.0001)
+    drop variable_rate  Probit 0.7767 (+0.0009)  RF 0.7861 (+0.0003)
+    drop corporation    Probit 0.7759 (+0.0001)  RF 0.7858 (-0.0001)
+    drop collateral     Probit 0.7755 (-0.0002)  RF 0.7851 (-0.0007)
+    drop revolver       Probit 0.7759 (+0.0001)  RF 0.7851 (-0.0008)
+    drop franchise      Probit 0.7756 (-0.0002)  RF 0.7858 (-0.0001)
+    drop business_age   Probit 0.7720 (-0.0038)  RF 0.7832 (-0.0026)
+    drop industry       Probit 0.7752 (-0.0006)  RF 0.7847 (-0.0012)
+    drop division       Probit 0.7771 (+0.0013)  RF 0.7853 (-0.0005)
+    drop processing     Probit 0.7699 (-0.0059)  RF 0.7831 (-0.0027)
+
+==========================================================================================
+7e  what the low regime is made of
+
+composition by regime and approval year
+                      loans  defaults  default_rate_pct  median_loan  mean_guar_share  mean_rate  variable_pct
+regime approval_year                                                                                          
+high   2022           38840       892              2.30     200000.0           0.6580       7.43          84.8
+       2023           24403       721              2.95     150000.0           0.6508      10.24          84.4
+low    2009           37425      1609              4.30      90000.0           0.7275       6.40          88.1
+       2010           45459       849              1.87     110000.0           0.7137       6.39          83.2
+       2011           38494       589              1.53     100000.0           0.6278       6.35          79.3
+       2012           39229       525              1.34     124000.0           0.6365       6.21          78.1
+       2013           39932       509              1.27     139000.0           0.6466       6.11          77.4
+       2014           48554       690              1.42     112100.0           0.6323       6.07          74.7
+       2015           55702       964              1.73     110000.0           0.6332       6.18          77.4
+       2020           33294       250              0.75     222000.0           0.6580       6.05          76.0
+       2021           44620       386              0.87     309450.0           0.7959       5.56          80.9
+
+processingmethod by approval year (counts)
+approval_year                               2009   2010   2011   2012   2013   2014   2015   2020   2021   2022   2023
+processingmethod                                                                                                      
+7a General                                  4410   5374   4458   3811   3109   2936   3152   2964   3517   2509   1420
+7a with EWCP                                  76     84     78     81     93     90     90     42     44     14      3
+Builders CAPLine                              11     16      2     14      9     20     42      2     12     16     13
+Certified Lenders Program                    152    269    317    391    354    243    247      0      0      0      0
+Community Advantage Initiative                 0      0     23    195    244    422    799    387    508    574    402
+Community Advantage International Trade        0      0      0      0      0      0      0      1      1      5      1
+Community Advantage RLOC                       0      0      0      0      0      0      0      0      0      0      4
+Community Advantage Recovery Loan              0      0      0      0      0      0      0     59      0      1      0
+Community Express                           3977   3242    789      0      0      0      0      0      0      0      0
+Contract CAPLine                              19     28     23     73     53     52     44     29     52      8      9
+Dealer Floor Plan Loans                       29     45     18     13      4      0      0      0      0      0      0
+Export Express                               218    245    214    143    136     85    100     31     23     27      9
+Export Import Harmonization  (EXIM)            4      4      0      0      0      0      0      0      0      0      0
+Gulf Opportunity Pilot Loan Program          484    525    366    271    232      0      0      0      0      0      0
+International Trade Loans                     10      3     32     62    152    168    172    157     52    103     58
+Patriot Express Loans                       2107   1824   1174   1022    999      1      0      0      0      0      0
+Preferred Lenders Program                   9911  13465   8897  11102  11336  11361  14471  15739  24156  19461  11407
+Preferred Lenders with EWCP                   25     38     51     51     50     52     46     61     57     35     14
+Rural Loan Initiative                        945    863    702    568    318     30      7      0      0      0      0
+SBA Express Program                        15008  19381  21117  19642  18581  25194  28750  13673  15965  15950  10986
+Seasonal CAPLine                              11     11      7     18     16     19     22      8     39     14      6
+Small Asset Base Line of Credit (CAPLine)     14     15     16      0      0      0      0      0      0      0      0
+Small Loan Advantage Initiative                0      0    150   1321   3779   7471   7405      0      0      0      0
+Working Capital CAPLine                       14     27     60    451    467    410    355    141    194    123     71
+
+loanstatus by approval year (counts)
+approval_year   2009   2010   2011   2012   2013   2014   2015   2020   2021   2022   2023
+loanstatus                                                                                
+CHGOFF          4755   3622   2632   2362   2431   3146   3862   1197   1316   1613    897
+EXEMPT           523    865    837   1252   1713   2292   3486  12967  25229  28225  19446
+PIF            32147  40972  35025  35615  35788  43116  48354  19130  18075   9002   4060
+
+==========================================================================================
+per-year test AUC inside the low regime (frozen low-trained models)
+  2009: 11,202 loans  468 def | Probit 0.8081 RF 0.8150 XGB 0.8118 | RF-P +0.0069
+  2010: 13,615 loans  265 def | Probit 0.7987 RF 0.7980 XGB 0.7965 | RF-P -0.0007
+  2011: 11,481 loans  169 def | Probit 0.7409 RF 0.7463 XGB 0.7467 | RF-P +0.0054
+  2012: 11,852 loans  145 def | Probit 0.7394 RF 0.7093 XGB 0.7203 | RF-P -0.0301
+  2013: 12,038 loans  151 def | Probit 0.7431 RF 0.7537 XGB 0.7564 | RF-P +0.0106
+  2014: 14,514 loans  220 def | Probit 0.7101 RF 0.7286 XGB 0.7227 | RF-P +0.0185
+  2015: 16,665 loans  284 def | Probit 0.7086 RF 0.7483 XGB 0.7469 | RF-P +0.0397
+  2020: 10,161 loans   81 def | Probit 0.7804 RF 0.8148 XGB 0.8158 | RF-P +0.0344
+  2021: 13,285 loans  128 def | Probit 0.8033 RF 0.7985 XGB 0.8103 | RF-P -0.0047
+
+wrote ext/output/phase7_leak_*, phase7_comp_*

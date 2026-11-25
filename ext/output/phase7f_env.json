@@ -1,0 +1,14 @@
+{
+  "python": "3.14.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "machine": "ARM64",
+  "build": "64bit",
+  "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+  "pandas": "3.0.6",
+  "numpy": "2.5.3",
+  "scikit-learn": "1.9.1",
+  "statsmodels": "0.15.0",
+  "scipy": "1.18.1",
+  "xgboost": "3.4.1",
+  "shap": "0.54.1"
+}

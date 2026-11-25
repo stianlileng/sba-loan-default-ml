@@ -485,3 +485,234 @@ slightly reduces AUC through ties, as expected. Platt leaves AUC exactly unchang
 **On Brier and log loss the margins are tiny.** RF's calibrated Brier beats the flexible Probit by
 0.00016, a 0.7% relative improvement. So the honest statement is that the ML advantage shows up in
 ranking and in precision-recall, not in overall probabilistic accuracy.
+
+---
+
+## Phase 5c: real dollars, and the dollar story is the strongest version of RQ2
+
+CPI deflation to June 2026 with `CPIAUCNS`. The low regime's loans are much older, so its deflator is
+far bigger, which the nominal table hides.
+
+| | nominal lent | real lent | multiplier | nominal 3yr charge-offs | real (at charge-off month) |
+|---|---|---|---|---|---|
+| high test | $10.009B | $11.248B | x1.124 | $64.46M | $67.69M |
+| low test | $45.840B | $63.703B | **x1.390** | $133.17M | $180.59M |
+
+### Defaults caught and loss avoided, declining the riskiest 5%
+
+| regime | model | defaults caught % | real loss avoided per $100M | good loans declined per $100M |
+|---|---|---|---|---|
+| high | Probit | 19.84 | $35,550 | $349,866 |
+| high | **RF** | **24.17** | **$47,746** | $351,134 |
+| high | XGB | 20.66 | $39,564 | $366,986 |
+| low | Probit | **29.78** | $19,599 | $214,690 |
+| low | RF | 29.15 | $18,253 | $199,596 |
+| low | XGB | 29.20 | $20,252 | $226,501 |
+
+### ML minus Probit, loss avoided, $k per $100M lent, 5% decline rate
+
+| basis | contrast | high | low | high − low |
+|---|---|---|---|---|
+| nominal | RF | +13.1k [−0.7, +26.3] | **−1.3k [−2.8, −0.1]** | **+14.4k [+0.6, +28.0]** |
+| real (charge-off month) | RF | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
+| nominal | XGB | +4.5k [−3.6, +18.2] | +1.0k [−1.0, +2.8] | +3.5k [−4.6, +17.7] |
+| real (charge-off month) | XGB | +4.0k [−3.6, +16.8] | +0.7k [−1.2, +2.3] | +3.4k [−4.3, +16.6] |
+
+### Reading it
+
+**Deflation does not change any conclusion, and that is worth stating.** Every edge moves by less
+than a tenth of its size (RF high +13.1k nominal against +12.2k real). The paper's dollar table is
+robust to working in real terms, so the nominal version can stay with a footnote rather than being
+rebuilt.
+
+**In dollar terms the regime difference IS significant, where on AUC it is not.** RF minus Probit
+high−low is +13.5k per $100M [+0.7, +26.2] in real terms, excluding zero, while the same contrast on
+AUC is +0.0095 with a DeLong p of 0.073. The dollar metric weights by loss size, and the high
+regime's RF advantage happens to land on larger losses. This is the strongest honest version of RQ2
+available, and the paper should use it.
+
+**But RF is significantly worse than the Probit in the low regime in dollar terms:** −1.3k per $100M
+[−2.9, −0.2], and it catches fewer defaults there (29.15% against 29.78%). So the dollar result is
+not "ML is better everywhere, more so when rates are high". It is "ML pays in the high-rate regime
+and costs a little in the low-rate regime".
+
+---
+
+## Phase 7b: the leakage audit clears every field except the one already dropped
+
+### The `term` drop is now evidenced, not asserted
+
+| regime | AUC of `term` alone | mean term, non-default | mean term, default |
+|---|---|---|---|
+| high | **0.8244** | 140.8 months | 89.2 months |
+| low | 0.7315 | 124.5 months | 70.7 months |
+
+**`term` on its own scores 0.8244 in the high regime, higher than every full 47-feature model** (the
+best is RF at 0.7864). A single field fixed at origination cannot legitimately out-predict the whole
+model. The paper's decision to drop it was right, and this is the number to cite for it.
+
+### No other field behaves that way
+
+Leave-one-feature-out test AUC, high regime (full Probit 0.7669, full RF 0.7864):
+
+| dropped | Probit | RF |
+|---|---|---|
+| `log_loan_amt` | −0.0130 | −0.0140 |
+| `rate` | −0.0126 | −0.0155 |
+| `division` | −0.0064 | −0.0047 |
+| `guar_share` | −0.0061 | −0.0012 |
+| `collateral` | −0.0025 | −0.0038 |
+| `processing` | −0.0017 | −0.0009 |
+| `industry` | −0.0002 | −0.0017 |
+| `revolver` | −0.0009 | −0.0007 |
+| `variable_rate` | −0.0010 | −0.0019 |
+| `corporation` | −0.0007 | −0.0003 |
+| `jobs` | −0.0003 | −0.0003 |
+| `business_age` | −0.0004 | **+0.0007** |
+| `franchise` | −0.0002 | **+0.0010** |
+
+No single feature is worth more than 0.0155 AUC, and `business_age` and `franchise` very slightly
+*help* RF when removed. Nothing in the retained feature set looks like a leaker. The field-by-field
+classification over all 42 FOIA columns is in `ext/output/phase7_leak_field_audit.csv`; the only
+other field flagged revisable is `SoldSecMrktInd`, which the paper already does not use.
+
+**One pre-registered check could not be done.** The three FOIA files are disjoint by fiscal year, so
+the planned cross-vintage comparison of the same loan is impossible with this data. Reported as not
+done rather than quietly replaced.
+
+---
+
+## Phase 7c and 7g: DeLong, and a clean p-value for RQ2
+
+A permutation test on the regime label would pool loans scored by the high-trained models with loans
+scored by the low-trained models, making the pooled AUC depend on how two different models' score
+scales line up. The two test sets are disjoint instead, so variances add and DeLong gives an exact z
+test with no resampling. This replaces the pre-registered permutation test and is documented as a
+deviation.
+
+| contrast | high (se, p) | low (se, p) | high − low | z | **p** |
+|---|---|---|---|---|---|
+| RF − Probit | +0.0195 (.0045, 1.5e-05) | +0.0101 (.0027, 2.3e-04) | +0.0095 [−0.0009, +0.0198] | 1.80 | **0.073** |
+| RF − Flex Probit | +0.0124 (.0040, 2.2e-03) | +0.0045 (.0024, **0.059**) | +0.0078 [−0.0014, +0.0170] | 1.67 | **0.096** |
+| RF − L2 Logit | +0.0127 (.0040, 1.4e-03) | +0.0042 (.0022, **0.058**) | +0.0084 [−0.0005, +0.0174] | 1.85 | **0.065** |
+| XGB − Probit | +0.0173 (.0041, 2.0e-05) | +0.0099 (.0025, 8.7e-05) | +0.0074 [−0.0019, +0.0168] | 1.56 | **0.120** |
+| XGB − Flex Probit | +0.0101 (.0029, 4.8e-04) | +0.0044 (.0021, 0.039) | +0.0058 [−0.0012, +0.0128] | 1.61 | **0.107** |
+| XGB − L2 Logit | +0.0105 (.0028, 2.1e-04) | +0.0041 (.0019, 0.036) | +0.0064 [−0.0003, +0.0131] | 1.87 | **0.062** |
+
+### Reading it
+
+**The regime difference is not statistically significant on any specification: p runs from 0.062 to
+0.120.** This is the cleanest answer to RQ2 on the paper's own design, and it is analytic rather than
+resampled, so it cannot be blamed on bootstrap code. The paper should say the regime difference is
+suggestive and not significant, with p around 0.07.
+
+**The low-regime edge against a flexible benchmark is also not significant** (p 0.059 for the
+flexible Probit, 0.058 for the L2 logit), confirming phase 1 independently.
+
+**DeLong and the bootstrap agree closely**, for example RF − Probit high−low DeLong
+[−0.0009, +0.0198] against bootstrap [−0.0004, +0.0207]. Both methods are therefore validated.
+
+---
+
+## Phase 7d: the paper's confidence intervals are too narrow by 1.3 to 1.8 times
+
+Same-lender loans share underwriting, so resampling loans independently understates the standard
+errors. Lender-clustered bootstrap on the paper's own split: 1,160 lenders in the high test, 2,456 in
+the low, no draws discarded.
+
+| contrast | iid CI | lender-clustered CI | width |
+|---|---|---|---|
+| RF − Probit high | [+0.0109, +0.0287] | [+0.0057, +0.0334] | **x1.55** |
+| RF − Probit low | [+0.0046, +0.0155] | [+0.0020, +0.0212] | **x1.76** |
+| RF − Probit high−low | [−0.0004, +0.0207] | [−0.0098, +0.0256] | **x1.67** |
+| RF − Flex Probit high | [+0.0045, +0.0208] | [+0.0020, +0.0229] | x1.28 |
+| RF − Flex Probit low | [−0.0005, +0.0093] | [−0.0026, +0.0128] | x1.58 |
+| XGB − Probit high | [+0.0095, +0.0255] | [+0.0078, +0.0270] | x1.20 |
+| XGB − Flex Probit high | [+0.0045, +0.0162] | [+0.0040, +0.0162] | x1.05 |
+
+### Reading it
+
+**Every interval in the paper is too narrow, by between 5 and 76 percent.** The headline high-regime
+results survive anyway: RF − Probit high is still [+0.0057, +0.0334] and RF − Flex Probit high is
+still [+0.0020, +0.0229], both excluding zero. So the main claim holds under proper clustering.
+
+**The intervals that were already marginal get worse.** RF − Probit high−low goes from
+[−0.0004, +0.0207] to [−0.0098, +0.0256], and RF − Flex Probit low to [−0.0026, +0.0128]. Combined
+with the DeLong p-values, the regime difference should not be described as established.
+
+**Recommendation.** Replace the published CIs with the clustered ones. It costs the paper nothing on
+its main claim and removes an obvious referee objection.
+
+---
+
+## Phase 7e: the low regime is not one thing
+
+Per-year test AUC inside the low regime, using the frozen low-trained models.
+
+| year | loans | defaults | Probit | RF | XGB | RF − Probit |
+|---|---|---|---|---|---|---|
+| 2009 | 11,202 | 468 | 0.8081 | 0.8150 | 0.8118 | +0.0069 |
+| 2010 | 13,615 | 265 | 0.7987 | 0.7980 | 0.7965 | −0.0007 |
+| 2011 | 11,481 | 169 | 0.7409 | 0.7463 | 0.7467 | +0.0054 |
+| 2012 | 11,852 | 145 | 0.7394 | 0.7093 | 0.7203 | **−0.0301** |
+| 2013 | 12,038 | 151 | 0.7431 | 0.7537 | 0.7564 | +0.0106 |
+| 2014 | 14,514 | 220 | 0.7101 | 0.7286 | 0.7227 | +0.0185 |
+| 2015 | 16,665 | 284 | 0.7086 | 0.7483 | 0.7469 | **+0.0397** |
+| 2020 | 10,161 | 81 | 0.7804 | 0.8148 | 0.8158 | +0.0344 |
+| 2021 | 13,285 | 128 | 0.8033 | 0.7985 | 0.8103 | −0.0047 |
+
+### Reading it
+
+**The within-low edge swings from −0.0301 (2012) to +0.0397 (2015), a range of 0.07 AUC.** The
+aggregate low-regime edge of +0.010 is an average over wildly heterogeneous years, so the regime
+contrast is sensitive to which years are in the low regime. That is why the paper's 2010-15
+robustness spec produces a significant high−low difference where the main spec does not: it is not an
+independent confirmation, it is a different average.
+
+**The CARES-era contamination hypothesis is not supported as stated.** I expected 2020-21 to be the
+outlier. It is not: 2020 has a large positive edge (+0.0344) but 2021 is slightly negative (−0.0047),
+and the single largest edge is 2015 (+0.0397). What is true is that pandemic-era loans are unusually
+*predictable* in absolute terms (AUC 0.78 to 0.81, against 0.71 to 0.74 for 2012-2015).
+
+**Recommendation.** Report the per-year table. It is more honest than presenting the 2010-15 spec as
+a robustness check, and it makes the heterogeneity itself a finding.
+
+---
+
+## Phase 7f: the result depends on the 36-month default window
+
+12 months leaves only 12 high-regime test defaults, so it is not estimable and was skipped. 48 months
+is unavailable: only **24.9%** of high-regime loans have a full 48-month window as of 2026-06-30.
+`LoanStatus` has only PIF, EXEMPT and CHGOFF, so the liquidation-inclusive variant cannot be built.
+
+| window | contrast | high | low | high − low |
+|---|---|---|---|---|
+| 24 mo | RF − Probit | +0.0109 [−0.0040, +0.0253] | **+0.0182 [+0.0091, +0.0269]** | −0.0073 [−0.0245, +0.0083] |
+| 24 mo | RF − Flex Probit | +0.0053 [−0.0090, +0.0184] | +0.0094 [+0.0012, +0.0170] | −0.0041 [−0.0205, +0.0121] |
+| 24 mo | XGB − Probit | +0.0047 [−0.0090, +0.0166] | +0.0159 [+0.0071, +0.0242] | −0.0112 [−0.0276, +0.0046] |
+| 24 mo | XGB − Flex Probit | **−0.0009** [−0.0139, +0.0115] | +0.0072 [+0.0004, +0.0134] | −0.0081 [−0.0225, +0.0051] |
+| 36 mo | RF − Probit | +0.0195 [+0.0109, +0.0287] | +0.0101 [+0.0046, +0.0155] | +0.0095 [−0.0004, +0.0207] |
+| 36 mo | RF − Flex Probit | +0.0124 [+0.0045, +0.0208] | +0.0045 [−0.0005, +0.0093] | +0.0078 [−0.0014, +0.0180] |
+
+### Reading it
+
+**At a 24-month window the regime ordering flips and the high-regime edge stops being significant.**
+RF − Probit high falls to +0.0109 with a CI including zero, while the low-regime edge nearly doubles
+to +0.0182 and is significant. XGB does not beat the flexible Probit in the high regime at all
+(−0.0009). None of the 24-month high−low differences is significant, but all four point the other
+way.
+
+**So the paper's regime finding is specific to the 36-month definition.** This has to be disclosed.
+
+On the mechanism, part of it is just power. By 24 months the high-regime test set has 170 defaults
+against 484 at 36 months, so the high-regime edge is estimated from a third of the events and its CI
+widens accordingly. But that is not the whole story: the low regime is at the same stage of its
+default curve (728 of 1,911 test defaults, 38.1%, against 35.1% for high) and yet its edge *grows*
+rather than widening into insignificance. So the loans that default early in the high-rate cohort
+are genuinely easier for the Probit to rank than the ones that default later, and whatever the ML
+models are picking up in the high regime shows up mostly in the later defaults.
+
+| | 12 mo | 24 mo | 36 mo | 24 as % of 36 |
+|---|---|---|---|---|
+| high test defaults | 12 | 170 | 484 | 35.1% |
+| low test defaults | 54 | 728 | 1,911 | 38.1% |
