@@ -500,3 +500,72 @@ train and test matrices within a replicate.
 
 Seed discipline, train-only tuning, the paired bootstrap machinery, the self-checks, and the rule
 that every result gets reported including the inconvenient ones.
+
+---
+
+# Addendum 3, 2026-11-24: phase 3 as pre-registered is infeasible, and what replaces it
+
+## The finding
+
+`InitialInterestRate` is not populated in the SBA 7(a) FOIA files before 2008:
+
+| approval year | % missing |
+|---|---|
+| 2004 | 100.0 |
+| 2005 | 100.0 |
+| 2006 | 100.0 |
+| 2007 | 100.0 |
+| 2008 | 89.1 |
+| 2009 | 4.2 |
+| 2010 to 2024 | 0.0 |
+
+So the 2004-06 hiking cycle cannot be modelled with the paper's feature set. `rate` is the second
+most important feature in every model (SHAP 17.6% high, 27.9% low for XGB; 18.6% and 28.6% for RF),
+and `variable_rate` depends on the same reporting. There is no second high-rate episode available in
+this data. Phase 3b and 3c as written are dead, and no choice of window inside 2004 to 2008 revives
+them.
+
+This is reportable in its own right: the paper's regime comparison rests on one high-rate episode
+because the data permits only one, not because of a design choice. That belongs in the limitations
+section.
+
+## Replacement: phase 3-alt, the common-feature episode comparison
+
+Pre-registered now, before running. The question narrows but stays worth asking: **does the ML edge
+show up in a second high-rate episode when both episodes are modelled with the features that exist
+in both?**
+
+Design:
+- Drop `rate` and `variable_rate` from the feature set. Everything else in the paper's specification
+  stays, and the same common 47-column harmonisation applies.
+- Episode A: the paper's high window, Mar 2022 to Jun 2023.
+- Episode B: a 2004-06 hiking-cycle window, chosen from the phase 3a diagnostics on the criteria
+  already written in phase 3b, except the rate-coverage criterion which is now moot.
+- Fit a no-rate Probit, flexible Probit, RF and XGB in each episode, matched on loans and defaults
+  exactly as the fair design does, with the same train-only tuning.
+- Report: the within-episode edges, the pooled-episode edges, and cross-episode transfer both ways.
+- Anchor: the same no-rate models on the paper's low regime, so the high-minus-low contrast is
+  available on the no-rate feature set too.
+
+Interpretation fixed now:
+- The no-rate edges are **not** comparable to the paper's headline numbers, because the feature set
+  is smaller. Every no-rate result gets reported against a no-rate baseline on the same episode,
+  never against the paper's +0.020.
+- If the ML edge replicates in 2004-06 on the common feature set, that is real support for the
+  regime story, with the caveat that it is established without the rate variable.
+- If it does not replicate, I report that the one-episode result does not generalise.
+
+Business-age labels, processing codes and fixed/variable coverage for 2004-08 are checked first by
+phase 3a, and any further field that turns out to be unpopulated in that era gets dropped from both
+episodes, symmetrically, and reported.
+
+## Also infeasible: the liquidation variant of phase 7f
+
+`LoanStatus` in these files takes exactly three values: PIF (755,520), EXEMPT (228,782) and CHGOFF
+(156,204). There is no liquidation or in-default-but-not-charged-off code, so the pre-registered
+"count liquidation as default" variant cannot be built. Reported as not done.
+
+The 48-month default window is also infeasible for the high regime: approvals run to Jun 2023 and
+the data is as of 2026-06-30, so only loans approved by Jun 2022 have a full 48 months. Phase 7f
+therefore runs 12, 24 and 36 month windows, and states the 48-month restriction with counts instead
+of quietly using a shorter window.

@@ -111,7 +111,9 @@ def build_frame():
 
     meta = df[["regime", "regime_robust", "approval_year", "approvaldate",
                "bankfdicnumber", "bankname", "projectstate",
-               "grossapproval", "grosschargeoffamount", "chargeoffdate"]].copy()
+               "grossapproval", "grosschargeoffamount", "chargeoffdate",
+               "loanstatus", "term", "jobs", "naicscode", "processingmethod",
+               "businessage", "full_window"]].copy()
     return X, y, meta
 
 
