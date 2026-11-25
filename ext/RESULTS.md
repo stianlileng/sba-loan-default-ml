@@ -297,3 +297,191 @@ randomness, and phase 2 kept the paper's unmatched design.
 Neither is the number to quote. `32_fair_seeds.py` runs the fair matched design over the same 20
 split seeds so both sources of randomness move at once. That result is the headline estimate and
 appears below once it lands.
+
+---
+
+## Phase 3a: there is no second high-rate episode in this data
+
+Diagnostics on approvals 2004 to 2008, straight from the raw FOIA files. Two fields are simply not
+reported in that era.
+
+| field | 2004 | 2005 | 2006 | 2007 | 2008 | 2009 | 2010+ |
+|---|---|---|---|---|---|---|---|
+| `InitialInterestRate` % missing | 100.0 | 100.0 | 100.0 | 100.0 | 89.1 | 4.2 | 0.0 |
+
+`FixedorVariableInterestInd` is the same story. Applying the paper's filters to 2004-2008 cuts
+383,442 loans to **5,553** on the fixed/variable step alone, and every candidate 2004-06 window
+leaves **zero** usable loans.
+
+| step, approvals 2004-2008 | loans | defaults |
+|---|---|---|
+| approved, not cancelled or committed | 383,442 | 33,556 |
+| drop unknown fixed/variable | 5,553 | 423 |
+| drop missing numeric features | 5,553 | 423 |
+| drop rate < 3.25 or term <= 0 | 5,535 | 419 |
+
+**So phase 3 as pre-registered is dead and no choice of window revives it.** `rate` is the second
+most important feature in every model, and neither it nor the rate type exists before 2008.
+
+What is still possible: everything except rate is well populated for 2004-06. Business-age labels are
+no worse than in the paper's own era (1.4 to 7.2% outside `AGE_MAP` for 2004-08, against 6 to 10% for
+2009-2012).
+
+| after the no-rate filters | loans | defaults | rate |
+|---|---|---|---|
+| ep2004 (Jul 2004 to Jun 2006) | 168,182 | 10,150 | 6.04% |
+| ep2022 (the paper's high window) | 63,857 | 1,615 | 2.53% |
+| low (the paper's low regime) | 385,101 | 6,379 | 1.66% |
+
+**One more trap, caught before modelling.** Two binary features are not comparable across episodes:
+
+| feature | ep2004 | ep2022 | paper's low |
+|---|---|---|---|
+| `collateral` = Y | **10.85%** | **77.61%** | 73.48% |
+| `franchise` present | 5.07% | 13.57% | 8.63% |
+| `revolver` = Y | 35.62% | 29.25% | 28.39% |
+
+`collateral` at 11% against 78% is a change in reporting practice, not in the loans: the paper's own
+low regime sits at 73%, right next to 2022-23. A pre-registered 25-point prevalence screen (PREREG
+addendum 4) drops it from all episodes and flags `franchise` without dropping it.
+
+### Reading it
+
+**This belongs in the paper's limitations, stated plainly.** The high-rate evidence rests on one
+episode because the data permits only one, not because of a design choice. Any general claim about
+high-rate regimes is a claim about Mar 2022 to Jun 2023.
+
+---
+
+## Phase 4: the harder splits are where the paper is most exposed
+
+A random 70/30 split lets a model learn from loans approved next to the test loans and from the same
+lenders. Two harder splits, each inside each regime, with the paper's frozen hyperparameters so the
+split is the only thing changing.
+
+### What the splits look like
+
+| split | regime | train | test |
+|---|---|---|---|
+| time | high | 2022-03-01 to 2023-02-15, 44,270 loans / 1,042 def | 2023-02-15 to 2023-06-30, 18,973 / 571 |
+| time | low | 2009-01-02 to 2015-05-11, 267,896 / 5,050 | 2015-05-11 to 2021-12-31, 114,813 / 1,321 |
+| lender | high | 40,591 loans / 1,083 lenders / 1,256 def | 22,652 loans / 465 lenders / 357 def |
+| lender | low | 249,184 / 2,156 lenders / 4,619 def | 133,525 / 924 lenders / 1,752 def |
+
+### Test AUC
+
+| split | model | high | low |
+|---|---|---|---|
+| random (the paper) | Probit / RF / XGB | 0.7669 / 0.7864 / 0.7842 | 0.7758 / 0.7858 / 0.7857 |
+| time | Probit | 0.7705 | 0.7655 |
+| time | Flex Probit | 0.7762 | 0.7775 |
+| time | RF | 0.7866 | 0.7802 |
+| time | XGB | 0.7739 | 0.7855 |
+| **lender** | **Probit** | **0.6723** | 0.7554 |
+| **lender** | **Flex Probit** | **0.6885** | 0.7566 |
+| **lender** | **RF** | **0.6860** | 0.7550 |
+| **lender** | **XGB** | **0.6971** | 0.7583 |
+
+### Edges
+
+Time split:
+
+| contrast | matching | high | low | high − low |
+|---|---|---|---|---|
+| RF − Probit | loans | +0.0162 [+0.007, +0.025] | +0.0147 [+0.009, +0.021] | **+0.0015 [−0.010, +0.012]** |
+| RF − Flex Probit | loans | +0.0105 [+0.002, +0.019] | +0.0026 [−0.003, +0.009] | +0.0078 [−0.002, +0.018] |
+| XGB − Probit | loans | +0.0034 [−0.004, +0.011] | +0.0200 [+0.014, +0.026] | **−0.0166 [−0.026, −0.007]** |
+| RF − Probit | events | +0.0162 | +0.0256 [+0.020, +0.032] | **−0.0094 [−0.020, −0.0001]** |
+| XGB − Flex Probit | events | **−0.0023** [−0.010, +0.005] | +0.0128 | **−0.0151 [−0.024, −0.007]** |
+
+Lender split, lender-clustered bootstrap:
+
+| contrast | matching | high | low | high − low |
+|---|---|---|---|---|
+| RF − Probit | loans | +0.0137 [−0.001, +0.041] | −0.0004 [−0.012, +0.007] | +0.0141 [−0.004, +0.041] |
+| **RF − Flex Probit** | loans | **−0.0025 [−0.020, +0.019]** | −0.0017 [−0.018, +0.006] | −0.0008 [−0.022, +0.024] |
+| XGB − Probit | loans | +0.0248 [+0.005, +0.052] | +0.0030 [−0.004, +0.012] | +0.0219 [+0.0005, +0.049] |
+| XGB − Flex Probit | loans | +0.0086 [−0.008, +0.026] | +0.0017 [−0.007, +0.009] | +0.0069 [−0.011, +0.027] |
+
+### Reading it
+
+**Holding out whole lenders collapses high-regime performance from about 0.77 to 0.67 to 0.70.** That
+is a drop of roughly 0.09 AUC, far too large to be explained by the slightly smaller training set.
+Lender identity is not a feature, so the mechanism is that lender correlates with the observables the
+models do use (processing method, loan size, state, industry) and with unobserved default propensity.
+Under a random split the model can exploit what this lender's loans look like, and that is worthless
+on lenders it has never seen. The low regime is far less affected (0.776 to about 0.755), which makes
+sense: it pools many more lenders over many more years.
+
+**Under a lender split Random Forest loses its advantage entirely.** RF minus Flex Probit in the high
+regime is **−0.0025 [−0.020, +0.019]**, and RF minus Probit in the low regime is −0.0004. Only
+XGBoost keeps an edge (+0.0248 over the plain Probit, +0.0086 over the flexible one, the latter not
+significant). Since the paper's headline model is Random Forest, this is the single most serious
+robustness problem found.
+
+**Under a time split the regime ordering does not survive, and for XGBoost it reverses
+significantly.** RF minus Probit high−low falls to +0.0015 and its CI straddles zero. XGB minus
+Probit high−low is **−0.0166 [−0.0259, −0.0074]**, significantly the wrong way. With events matched,
+even RF minus Probit high−low goes significantly negative, −0.0094 [−0.0198, −0.0001]. XGB does not
+beat the flexible Probit in the high regime at all under a time split (−0.0023).
+
+**Caveat on power.** The lender-clustered CIs are wide (the high-regime test has 465 lenders and 357
+defaults), so no edge there means not demonstrable, not demonstrably zero. The time-split results do
+not have that excuse: those CIs are tight and some exclude zero on the wrong side.
+
+**What this means for the paper.** The random-split edges are the most favourable of the three split
+designs. Any claim that the ML advantage would survive deployment on new lenders, or forward in time,
+is not supported by what is here. This needs to be a prominent caveat, not a footnote.
+
+---
+
+## Phase 5: beyond AUC, and here the paper gains something
+
+Every model in each regime, with calibration fit on training data only through 5-fold out-of-fold
+predictions. The Platt AUC-invariance check passed, which validates the calibration code.
+
+### Raw RF and XGB are unusable as probabilities
+
+| | mean predicted | actual | Brier | log loss |
+|---|---|---|---|---|
+| RF high, raw | **36.7%** | 2.55% | 0.1732 | 0.5153 |
+| XGB high, raw | 36.3% | 2.55% | 0.1824 | 0.5315 |
+| Probit high | 2.55% | 2.55% | 0.0242 | 0.1073 |
+
+This is the class weighting doing exactly what it is designed to do, and it is why the paper is right
+to use AUC. It is not a finding, but it does mean RF and XGB cannot be used for pricing or expected
+loss without calibration.
+
+### After Platt calibration
+
+| metric, high regime | Probit | Flex Probit | RF | XGB |
+|---|---|---|---|---|
+| Brier | 0.02417 | 0.02411 | **0.02395** | 0.02404 |
+| log loss | 0.1071 | 0.1063 | **0.1047** | 0.1052 |
+| PR-AUC | 0.0799 | 0.0846 | **0.1013** | 0.0875 |
+| AUC | 0.7669 | 0.7741 | 0.7864 | 0.7842 |
+
+| metric, low regime | Probit | Flex Probit | RF | XGB |
+|---|---|---|---|---|
+| Brier | 0.01586 | 0.01584 | **0.01580** | 0.01580 |
+| log loss | 0.0752 | 0.0748 | **0.0744** | 0.0744 |
+| PR-AUC | 0.0732 | 0.0745 | **0.0814** | 0.0782 |
+
+### Reading it
+
+**Calibration fixes the problem completely, and after it the ML models are better on every metric.**
+Platt-scaled RF goes from a Brier of 0.173 to 0.0240, best of all models, and its mean prediction
+lands on 2.54% against an actual 2.55%.
+
+**PR-AUC is where the ML advantage is largest, and the paper should lead with it.** In the high
+regime RF's PR-AUC is 0.1013 against the flexible Probit's 0.0846: a **20% relative improvement**,
+where the AUC advantage is +0.0124 on 0.774, about 1.6% relative. For a 2.5% base rate, PR-AUC is the
+more decision-relevant summary, and it makes the ML case look considerably stronger than AUC does.
+This is the cheapest win available in the whole extension.
+
+**Prefer Platt to isotonic.** Isotonic costs PR-AUC (RF high 0.0932 against Platt's 0.1013) and
+slightly reduces AUC through ties, as expected. Platt leaves AUC exactly unchanged.
+
+**On Brier and log loss the margins are tiny.** RF's calibrated Brier beats the flexible Probit by
+0.00016, a 0.7% relative improvement. So the honest statement is that the ML advantage shows up in
+ranking and in precision-recall, not in overall probabilistic accuracy.

@@ -1,0 +1,98 @@
+CPI loaded: 1913-01 to 2026-10 | base 2026-06 = 333.952
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+
+high: 18,973 test loans, 484 defaults
+  lent  nominal $10.009B | real(2026-06) $11.248B  (x1.124)
+  3yr charge-offs nominal $64.46M | real@co $67.69M | real@appr $72.34M
+
+low: 114,813 test loans, 1,911 defaults
+  lent  nominal $45.840B | real(2026-06) $63.703B  (x1.390)
+  3yr charge-offs nominal $133.17M | real@co $180.59M | real@appr $190.09M
+
+--- dollar table, nominal vs real ---
+regime     basis decline  model  defaults_caught_pct  loss_avoided_per100M  loss_avoided_pct  good_declined_per100M
+  high   nominal      5% probit               19.835             38143.820             5.923             353647.877
+  high   nominal      5%     rf               24.174             51273.939             7.962             354561.071
+  high   nominal      5%    xgb               20.661             42617.032             6.618             371354.250
+  high   nominal     10% probit               34.917             87792.908            13.632             856705.889
+  high   nominal     10%     rf               35.950             91959.035            14.279             872385.050
+  high   nominal     10%    xgb               34.917            100102.590            15.544            1001206.355
+  high   real_co      5% probit               19.835             35550.396             5.907             349865.680
+  high   real_co      5%     rf               24.174             47745.927             7.934             351134.140
+  high   real_co      5%    xgb               20.661             39564.378             6.574             366985.892
+  high   real_co     10% probit               34.917             81553.706            13.552             847877.505
+  high   real_co     10%     rf               35.950             85680.234            14.237             864053.492
+  high   real_co     10%    xgb               34.917             93201.603            15.487             989820.832
+  high real_appr      5% probit               19.835             37721.376             5.865             349865.680
+  high real_appr      5%     rf               24.174             50703.602             7.884             351134.140
+  high real_appr      5%    xgb               20.661             42044.429             6.537             366985.892
+  high real_appr     10% probit               34.917             86704.615            13.481             847877.505
+  high real_appr     10%     rf               35.950             90996.219            14.149             864053.492
+  high real_appr     10%    xgb               34.917             98916.334            15.380             989820.832
+   low   nominal      5% probit               29.775             18848.255             6.488             200719.006
+   low   nominal      5%     rf               29.147             17534.590             6.036             186756.823
+   low   nominal      5%    xgb               29.199             19805.165             6.817             213093.938
+   low   nominal     10% probit               40.345             31707.212            10.914             617544.586
+   low   nominal     10%     rf               40.712             30781.769            10.596             503166.727
+   low   nominal     10%    xgb               41.026             30547.602            10.515             521106.418
+   low   real_co      5% probit               29.775             19598.706             6.913             214690.034
+   low   real_co      5%     rf               29.147             18252.896             6.439             199595.935
+   low   real_co      5%    xgb               29.199             20251.816             7.144             226501.074
+   low   real_co     10% probit               40.345             32306.261            11.396             646913.266
+   low   real_co     10%     rf               40.712             30915.497            10.905             523961.768
+   low   real_co     10%    xgb               41.026             30907.371            10.903             544386.701
+   low real_appr      5% probit               29.775             20487.688             6.866             214690.034
+   low real_appr      5%     rf               29.147             19069.144             6.391             199595.935
+   low real_appr      5%    xgb               29.199             21277.769             7.131             226501.074
+   low real_appr     10% probit               40.345             33775.593            11.319             646913.266
+   low real_appr     10%     rf               40.712             32446.389            10.874             523961.768
+   low real_appr     10%    xgb               41.026             32418.491            10.864             544386.701
+
+--- paired bootstrap, ML minus Probit loss avoided ($k per $100M), B=1000 ---
+  nominal    RF   5% high       +13.1k [   -0.7,   +26.3]  share<=0 0.037
+  nominal    RF   5% low         -1.3k [   -2.8,    -0.1]  share<=0 0.985
+  nominal    RF   5% high-low   +14.4k [   +0.6,   +28.0]  share<=0 0.019
+  nominal    RF  10% high        +4.2k [  -14.8,   +21.9]  share<=0 0.318
+  nominal    RF  10% low         -0.9k [   -4.9,    +2.7]  share<=0 0.708
+  nominal    RF  10% high-low    +5.1k [  -14.9,   +23.9]  share<=0 0.285
+  nominal    XGB  5% high        +4.5k [   -3.6,   +18.2]  share<=0 0.122
+  nominal    XGB  5% low         +1.0k [   -1.0,    +2.8]  share<=0 0.163
+  nominal    XGB  5% high-low    +3.5k [   -4.6,   +17.7]  share<=0 0.184
+  nominal    XGB 10% high       +12.3k [   +0.5,   +25.2]  share<=0 0.020
+  nominal    XGB 10% low         -1.2k [   -4.9,    +1.9]  share<=0 0.765
+  nominal    XGB 10% high-low   +13.5k [   +1.8,   +27.7]  share<=0 0.014
+  real_co    RF   5% high       +12.2k [   -0.8,   +24.5]  share<=0 0.038
+  real_co    RF   5% low         -1.3k [   -2.9,    -0.2]  share<=0 0.986
+  real_co    RF   5% high-low   +13.5k [   +0.7,   +26.2]  share<=0 0.019
+  real_co    RF  10% high        +4.1k [  -13.7,   +20.6]  share<=0 0.309
+  real_co    RF  10% low         -1.4k [   -5.2,    +2.1]  share<=0 0.797
+  real_co    RF  10% high-low    +5.5k [  -13.2,   +23.1]  share<=0 0.258
+  real_co    XGB  5% high        +4.0k [   -3.6,   +16.8]  share<=0 0.129
+  real_co    XGB  5% low         +0.7k [   -1.2,    +2.3]  share<=0 0.243
+  real_co    XGB  5% high-low    +3.4k [   -4.3,   +16.6]  share<=0 0.179
+  real_co    XGB 10% high       +11.6k [   +0.8,   +23.7]  share<=0 0.018
+  real_co    XGB 10% low         -1.4k [   -5.1,    +1.7]  share<=0 0.804
+  real_co    XGB 10% high-low   +13.1k [   +2.2,   +26.6]  share<=0 0.010
+  real_appr  RF   5% high       +13.0k [   -0.7,   +26.0]  share<=0 0.037
+  real_appr  RF   5% low         -1.4k [   -3.0,    -0.2]  share<=0 0.988
+  real_appr  RF   5% high-low   +14.4k [   +0.8,   +27.9]  share<=0 0.019
+  real_appr  RF  10% high        +4.3k [  -14.5,   +21.8]  share<=0 0.311
+  real_appr  RF  10% low         -1.3k [   -5.4,    +2.4]  share<=0 0.770
+  real_appr  RF  10% high-low    +5.6k [  -14.2,   +24.3]  share<=0 0.262
+  real_appr  XGB  5% high        +4.3k [   -3.7,   +17.8]  share<=0 0.127
+  real_appr  XGB  5% low         +0.8k [   -1.1,    +2.6]  share<=0 0.215
+  real_appr  XGB  5% high-low    +3.5k [   -4.5,   +17.5]  share<=0 0.182
+  real_appr  XGB 10% high       +12.2k [   +0.6,   +25.0]  share<=0 0.018
+  real_appr  XGB 10% low         -1.4k [   -5.2,    +1.9]  share<=0 0.782
+  real_appr  XGB 10% high-low   +13.6k [   +2.0,   +27.9]  share<=0 0.012
+
+wrote ext/output/phase5c_*

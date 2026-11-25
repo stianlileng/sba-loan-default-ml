@@ -1,0 +1,25 @@
+--- rebuild and verify against frozen split ---
+  high test 18,973 loans, 484 defaults, 1,160 lenders
+  low  test 114,813 loans, 1,911 defaults, 2,456 lenders
+
+==========================================================================================
+7g  DeLong standard errors (analytic)
+
+  high AUC: probit 0.7669  flex_probit 0.7741  l2_logit 0.7737  rf 0.7864  xgb 0.7842
+  high DeLong SE: probit 0.0103  flex_probit 0.0101  l2_logit 0.0100  rf 0.0098  xgb 0.0098
+
+  low AUC: probit 0.7758  flex_probit 0.7813  l2_logit 0.7816  rf 0.7858  xgb 0.7857
+  low DeLong SE: probit 0.0052  flex_probit 0.0051  l2_logit 0.0051  rf 0.0050  xgb 0.0050
+
+==========================================================================================
+7c  high minus low, DeLong z test (test sets are disjoint, so variances add)
+  RF  -probit       high +0.0195 (se 0.0045, p 1.48e-05)  low +0.0101 (se 0.0027, p 2.34e-04)  high-low +0.0095 [-0.0009, +0.0198] z +1.80 p 0.0726
+  RF  -flex_probit  high +0.0124 (se 0.0040, p 2.16e-03)  low +0.0045 (se 0.0024, p 5.90e-02)  high-low +0.0078 [-0.0014, +0.0170] z +1.67 p 0.0956
+  RF  -l2_logit     high +0.0127 (se 0.0040, p 1.44e-03)  low +0.0042 (se 0.0022, p 5.77e-02)  high-low +0.0084 [-0.0005, +0.0174] z +1.85 p 0.0645
+  XGB -probit       high +0.0173 (se 0.0041, p 1.97e-05)  low +0.0099 (se 0.0025, p 8.68e-05)  high-low +0.0074 [-0.0019, +0.0168] z +1.56 p 0.1197
+  XGB -flex_probit  high +0.0101 (se 0.0029, p 4.80e-04)  low +0.0044 (se 0.0021, p 3.85e-02)  high-low +0.0058 [-0.0012, +0.0128] z +1.61 p 0.1070
+  XGB -l2_logit     high +0.0105 (se 0.0028, p 2.12e-04)  low +0.0041 (se 0.0019, p 3.58e-02)  high-low +0.0064 [-0.0003, +0.0131] z +1.87 p 0.0615
+
+==========================================================================================
+7d  lender-clustered bootstrap vs iid bootstrap (B=1000, seed 42)
+  high: 1,160 lenders, median resampled n 18,610, 0 draws discarded for too few events
