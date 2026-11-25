@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import (GroupShuffleSplit, StratifiedGroupKFold,
-                                     StratifiedKFold)
+                                     StratifiedKFold, train_test_split)
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -119,6 +119,23 @@ def retune(X, y, tag, trows):
     return rf_leaf, xgb_par, df
 
 
+def match_loans(Xtr_all, ytr_all, regime, n_hi_tr):
+    """Phase 4's "loans" matching, replicated exactly (25_validation.py:213).
+
+    Phase 4 size-matches the low training set to the high one, so that the
+    high-versus-low comparison is not confounded by the low regime having six
+    times the training rows. Phase 4R has to do the same, or its frozen arm is
+    not phase 4's number and the frozen-versus-retuned contrast would be
+    measuring two changes at once.
+    """
+    if regime == "high":
+        return Xtr_all, ytr_all
+    Xtr, _, ytr, _ = train_test_split(
+        Xtr_all, ytr_all, train_size=min(n_hi_tr, len(ytr_all) - 1),
+        stratify=ytr_all, random_state=SEED)
+    return Xtr, ytr
+
+
 def score(yte, preds, tag_fields, arows, erows):
     for m in MODELS:
         arows.append({**tag_fields, "model": m,
@@ -156,82 +173,121 @@ def main():
 
     arows, erows, srows, trows, picks = [], [], [], [], {}
 
+    # phase 4's own AUCs, to assert the frozen arm reproduces them
+    p4 = pd.read_csv(OUT / "phase4_auc.csv")
+    p4 = p4[p4["matching"] == "loans"].set_index(["split", "regime", "model"])["auc"]
+
     # ---------------- Part A: the pre-registered secondary retune ----------
     log("\n=== Part A: retuned on each split's own training set ===")
+    log("size-matched to the high training set, exactly as phase 4 does, so the")
+    log("hyperparameters are the only thing that changes versus phase 4")
     for split_kind in ("time", "lender"):
+        # split both regimes first, so the high train size is known for matching
+        raw = {}
         for r in REGIMES:
             Xr, yr, mr = pools[r]
             if split_kind == "time":
-                tr_i, te_i = time_split(Xr.index, mr)
+                raw[r] = time_split(Xr.index, mr)
             else:
                 gss = GroupShuffleSplit(n_splits=1, test_size=0.30,
                                         random_state=SEED)
                 a, b = next(gss.split(Xr, yr, groups=mr["lender"].values))
-                tr_i, te_i = Xr.index[a], Xr.index[b]
-            if split_kind == "lender":
-                assert not (set(mr.loc[tr_i, "lender"])
-                            & set(mr.loc[te_i, "lender"])), "lender overlap"
-            log(f"  retuning {split_kind}/{r} on {len(tr_i):,} training loans")
-            picks[(split_kind, r)] = retune(Xr.loc[tr_i], yr.loc[tr_i],
-                                            f"{split_kind}/{r}", trows)
+                raw[r] = (Xr.index[a], Xr.index[b])
+                assert not (set(mr.loc[raw[r][0], "lender"])
+                            & set(mr.loc[raw[r][1], "lender"])), "lender overlap"
+        n_hi_tr = len(raw["high"][0])
+
+        for r in REGIMES:
+            Xr, yr, mr = pools[r]
+            tr_i, te_i = raw[r]
+            Xtr, ytr = match_loans(Xr.loc[tr_i], yr.loc[tr_i], r, n_hi_tr)
+            Xte, yte = Xr.loc[te_i], yr.loc[te_i]
+            assert not set(Xtr.index) & set(Xte.index), "train/test overlap"
+            log(f"  retuning {split_kind}/{r} on {len(ytr):,} training loans "
+                f"({int(ytr.sum()):,} defaults) after matching")
+            picks[(split_kind, r)] = retune(Xtr, ytr, f"{split_kind}/{r}", trows)
             pd.DataFrame(trows).to_csv(OUT / "phase4r_tuning.csv", index=False)
 
             rl, xp, dfv = picks[(split_kind, r)]
             for arm, (L, P, D) in (("frozen", (rf_leaf_frozen[r], xgb_par_frozen[r],
                                                df_frozen[r])),
                                    ("retuned", (rl, xp, dfv))):
-                preds, _ = fit_models(Xr.loc[tr_i], yr.loc[tr_i], Xr.loc[te_i],
-                                      D, L, P)
-                a = score(yr.loc[te_i], preds,
+                preds, _ = fit_models(Xtr, ytr, Xte, D, L, P)
+                a = score(yte, preds,
                           {"part": "A", "split": split_kind, "regime": r,
                            "arm": arm, "draw": SEED}, arows, erows)
                 log(f"    {arm:8s} " + "  ".join(f"{m} {a[m]:.4f}" for m in MODELS))
+                if arm == "frozen":
+                    bad = []
+                    for m in MODELS:
+                        want = float(p4.loc[(split_kind, r, m)])
+                        if abs(a[m] - want) > 1e-6:
+                            bad.append((m, a[m], want))
+                    if bad:
+                        raise AssertionError(
+                            f"{split_kind}/{r} frozen arm does not reproduce "
+                            f"phase 4: {bad}")
+                    log(f"             reproduces phase 4 exactly")
 
     pd.DataFrame(arows).to_csv(OUT / "phase4r_auc.csv", index=False)
     pd.DataFrame(erows).to_csv(OUT / "phase4r_edges.csv", index=False)
 
     # ---------------- Part B: stratified, repeated lender split ------------
-    log("\n=== Part B: StratifiedGroupKFold lender split, 10 draws, "
-        "frozen hyperparameters ===")
+    log(f"\n=== Part B: StratifiedGroupKFold lender split, "
+        f"{3 * len(DRAW_SEEDS)} draws, frozen hyperparameters ===")
+    log("low training sets size-matched to the high draw of the same label, as in")
+    log("phase 4 and Part A, so stratification is the only change versus phase 4")
+
+    # build every draw for both regimes first, so the high train size for a
+    # given draw label is known when the low side of that label is matched
+    all_draws = {}
     for r in REGIMES:
         Xr, yr, mr = pools[r]
-        draws = []
+        d = {}
         for seed in DRAW_SEEDS:
             sgk = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=seed)
             for fold, (a_i, b_i) in enumerate(sgk.split(Xr, yr,
                                                         groups=mr["lender"].values)):
-                draws.append((f"{seed}.{fold}", a_i, b_i))
+                d[f"{seed}.{fold}"] = (Xr.index[a_i], Xr.index[b_i])
+        all_draws[r] = d
+    labels = sorted(all_draws["high"], key=lambda s: (int(s.split(".")[0]),
+                                                      int(s.split(".")[1])))
 
-        for draw, a_i, b_i in draws:
-            seed = draw                         # label, e.g. "42.0"
-            tr_i, te_i = Xr.index[a_i], Xr.index[b_i]
+    for r in REGIMES:
+        Xr, yr, mr = pools[r]
+        for draw in labels:
+            tr_i, te_i = all_draws[r][draw]
             l_tr = set(mr.loc[tr_i, "lender"])
             l_te = set(mr.loc[te_i, "lender"])
             assert not (l_tr & l_te), f"{r}/{draw}: lenders on both sides"
 
-            rate_tr = float(yr.loc[tr_i].mean())
-            rate_te = float(yr.loc[te_i].mean())
-            srows.append({"regime": r, "draw": seed,
-                          "train_loans": len(tr_i), "test_loans": len(te_i),
-                          "train_defaults": int(yr.loc[tr_i].sum()),
-                          "test_defaults": int(yr.loc[te_i].sum()),
+            n_hi = len(all_draws["high"][draw][0])
+            Xtr, ytr = match_loans(Xr.loc[tr_i], yr.loc[tr_i], r, n_hi)
+            Xte, yte = Xr.loc[te_i], yr.loc[te_i]
+            assert not set(Xtr.index) & set(Xte.index), "train/test overlap"
+
+            rate_tr = float(ytr.mean())
+            rate_te = float(yte.mean())
+            srows.append({"regime": r, "draw": draw,
+                          "train_loans": len(ytr), "test_loans": len(yte),
+                          "train_defaults": int(ytr.sum()),
+                          "test_defaults": int(yte.sum()),
                           "train_rate": rate_tr, "test_rate": rate_te,
                           "rate_gap_pp": 100 * (rate_tr - rate_te),
                           "train_lenders": len(l_tr), "test_lenders": len(l_te)})
 
-            preds, _ = fit_models(Xr.loc[tr_i], yr.loc[tr_i], Xr.loc[te_i],
-                                  df_frozen[r], rf_leaf_frozen[r],
-                                  xgb_par_frozen[r])
-            a = score(yr.loc[te_i], preds,
+            preds, _ = fit_models(Xtr, ytr, Xte, df_frozen[r],
+                                  rf_leaf_frozen[r], xgb_par_frozen[r])
+            a = score(yte, preds,
                       {"part": "B", "split": "lender_strat", "regime": r,
-                       "arm": "frozen", "draw": seed}, arows, erows)
+                       "arm": "frozen", "draw": draw}, arows, erows)
             log(f"  {r:4s} draw {draw:>5s} | train {rate_tr:.3%} test {rate_te:.3%} "
                 f"(gap {100*(rate_tr-rate_te):+.2f} pp) | "
                 + "  ".join(f"{m} {a[m]:.4f}" for m in MODELS))
 
             if draw == "42.0":                  # clustered CIs on one draw only
                 acc, dropped, med_n = cluster_boot(
-                    np.asarray(yr.loc[te_i], dtype=int), preds,
+                    np.asarray(yte, dtype=int), preds,
                     mr.loc[te_i, "lender"].values)
                 log(f"       clustered bootstrap: {dropped} draws dropped, "
                     f"median resampled n {med_n:,}")
@@ -241,7 +297,7 @@ def main():
                     lo = float(np.nanpercentile(d, 2.5))
                     hi = float(np.nanpercentile(d, 97.5))
                     erows.append({"part": "B_ci", "split": "lender_strat",
-                                  "regime": r, "arm": "frozen", "draw": seed,
+                                  "regime": r, "arm": "frozen", "draw": draw,
                                   "ml": ml, "benchmark": bm,
                                   "edge": a[ml] - a[bm], "ci_lo": lo, "ci_hi": hi,
                                   "boot_dropped": dropped, "boot_median_n": med_n})
