@@ -1,0 +1,8 @@
+# big / regenerable
+data/*.csv
+sba7a_clean.csv
+*.pkl
+.venv/
+__pycache__/
+desktop.ini
+*.zip

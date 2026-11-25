@@ -1,0 +1,14 @@
+regime,high,high,low,low
+rate_type,fixed,variable,fixed,variable
+Loan amount ($),536111.696,515507.417,345794.552,413701.655
+SBA guaranteed share,0.649,0.656,0.649,0.681
+Initial interest rate (%),7.175,8.694,5.969,6.155
+Jobs supported,10.895,10.577,10.562,11.529
+Loan per job ($),107628.021,99433.912,70793.193,71921.074
+Startup (loan funds open business),0.17,0.172,0.173,0.151
+Corporation,0.919,0.942,0.84,0.877
+Franchise,0.089,0.144,0.069,0.091
+Collateral pledged,0.9,0.753,0.825,0.711
+Sold on secondary market,0.031,0.378,0.04,0.318
+Revolving line,0.027,0.341,0.033,0.349
+Default within 3 yrs,0.016,0.027,0.011,0.018

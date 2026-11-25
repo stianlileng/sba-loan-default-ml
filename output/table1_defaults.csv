@@ -1,0 +1,5 @@
+regime,rate_type,loans,defaults,default_rate_pct
+high,fixed,9884,156,1.58
+high,variable,53974,1460,2.71
+low,fixed,79648,910,1.14
+low,variable,305649,5475,1.79

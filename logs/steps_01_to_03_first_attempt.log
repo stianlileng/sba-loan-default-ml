@@ -1,0 +1,263 @@
+
+============================================================
+Running 01_load_and_check.py
+============================================================
+Loading FOIA_7a_FY2000_FY2009_asof_260630.csv ...
+Loading FOIA_7a_FY2010_FY2019_asof_260630.csv ...
+Loading FOIA_7a_FY2020_Present_asof_260630.csv ...
+
+Raw rows: 1,624,422
+
+Columns:
+ ['asofdate', 'program', 'locationid', 'borrname', 'borrstreet', 'borrcity', 'borrstate', 'borrzip', 'bankname', 'bankfdicnumber', 'bankncuanumber', 'bankstreet', 'bankcity', 'bankstate', 'bankzip', 'grossapproval', 'sbaguaranteedapproval', 'approvaldate', 'approvalfy', 'firstdisbursementdate', 'processingmethod', 'initialinterestrate', 'fixedorvariableinterestind', 'terminmonths', 'naicscode', 'naicsdescription', 'franchisecode', 'franchisename', 'projectcounty', 'projectstate', 'sbadistrictoffice', 'congressionaldistrict', 'businesstype', 'businessage', 'loanstatus', 'paidinfulldate', 'chargeoffdate', 'grosschargeoffamount', 'revolverstatus', 'jobssupported', 'collateralind', 'soldsecmrktind']
+Rows approved 2004-2024: 1,301,015
+Dropped 160,509 cancelled/committed loans -> 1,140,506 rows
+
+============================================================
+Data as of: 2026-06-30
+
+--- LoanStatus codes ---
+loanstatus
+PIF       755520
+EXEMPT    228782
+CHGOFF    156204
+
+--- InitialInterestRate % missing by approval year ---
+approval_year
+2004    100.0
+2005    100.0
+2006    100.0
+2007    100.0
+2008     89.1
+2009      4.2
+2010      0.0
+2011      0.0
+2012      0.0
+2013      0.0
+2014      0.0
+2015      0.0
+2016      0.0
+2017      0.0
+2018      0.0
+2019      0.0
+2020      0.0
+2021      0.0
+2022      0.0
+2023      0.0
+2024      0.0
+
+Dropping 1,644 regime-sample loans with unknown fixed/variable type
+
+--- Loans / defaults by regime x rate type ---
+                   loans  defaults  default_rate_pct  pct_full_window
+regime rate_type                                                     
+high   fixed        9884       156              1.58            100.0
+       variable    53974      1460              2.71            100.0
+low    fixed       79648       910              1.14            100.0
+       variable   305649      5475              1.79            100.0
+
+--- High-rate cohort window check ---
+High-rate loans with full 36-month window: 63,858 of 63,858
+Defaults in high-rate cohort: 1,616
+
+Saved 1,138,862 rows -> sba7a_clean.csv
+01_load_and_check.py done in 29s
+
+============================================================
+Running 02_descriptives.py
+============================================================
+Loading clean data ...
+revolverstatus raw values: {'N': 781612, 'Y': 357250}
+
+--- Business age % unanswered/missing by year (regime sample) ---
+approval_year
+2009    10.4
+2010     8.6
+2011     8.2
+2012     5.9
+2013     5.8
+2014     6.4
+2015     6.8
+2020     5.0
+2021     0.1
+2022     0.0
+2023     0.0
+Regime sample: 449,155 loans
+
+--- Table 1: defaults ---
+                    loans  defaults  default_rate_pct
+regime rate_type                                    
+high   fixed        9884       156              1.58
+       variable    53974      1460              2.71
+low    fixed       79648       910              1.14
+       variable   305649      5475              1.79
+Loans with initial rate < 1% (likely data errors): 124
+
+--- Table 2: means by regime x rate type ---
+ regime                                    high                     low            
+rate_type                                fixed    variable       fixed    variable
+Loan amount ($)                     536111.696  515507.417  345794.552  413701.655
+SBA guaranteed share                     0.649       0.656       0.649       0.681
+Initial interest rate (%)                7.175       8.694       5.969       6.155
+Jobs supported                          10.895      10.577      10.562      11.529
+Loan per job ($)                    107628.021   99433.912   70793.193   71921.074
+Startup (loan funds open business)       0.170       0.172       0.173       0.151
+Corporation                              0.919       0.942       0.840       0.877
+Franchise                                0.089       0.144       0.069       0.091
+Collateral pledged                       0.900       0.753       0.825       0.711
+Sold on secondary market                 0.031       0.378       0.040       0.318
+Revolving line                           0.027       0.341       0.033       0.349
+Default within 3 yrs                     0.016       0.027       0.011       0.018
+
+--- Table 3: composition shift, all loans (SMD) ---
+rate_type                           variable   mean_low  mean_high    smd       flag
+      all                    Loan amount ($) 399664.004 518696.566  0.152     modest
+      all               SBA guaranteed share      0.675      0.655 -0.129     modest
+      all          Initial interest rate (%)      6.116      8.459  1.221 MEANINGFUL
+      all                     Jobs supported     11.329     10.627 -0.035           
+      all                   Loan per job ($)  71688.160 100743.442  0.135     modest
+      all Startup (loan funds open business)      0.155      0.172  0.044           
+      all                        Corporation      0.869      0.938  0.235     modest
+      all                          Franchise      0.086      0.136  0.158     modest
+      all                 Collateral pledged      0.735      0.776  0.096           
+      all           Sold on secondary market      0.260      0.324  0.141     modest
+      all                     Revolving line      0.284      0.293  0.019           
+
+--- Table 3b: biggest industry share shifts (NAICS 2-digit, pp) ---
+regime   high    low  diff_pp
+naics2                       
+44       6.22  10.39    -4.17
+23      13.07  10.17     2.90
+45       6.02   3.98     2.04
+48       6.42   4.66     1.76
+33       2.91   4.26    -1.35
+54       8.69  10.03    -1.34
+62       8.79   9.77    -0.98
+42       4.49   5.42    -0.93
+
+(SLOOS download failed: <urlopen error Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)>. Download DRTSCIS from fred.stlouisfed.org manually.)
+
+Done. Tables + figures saved in /home/claude/rerun/output
+02_descriptives.py done in 19s
+
+============================================================
+Running 03_models.py
+============================================================
+Main:
+ regime
+low     385297
+high     63858
+Name: count, dtype: int64
+
+Robustness:
+ regime_robust
+low      268717
+other    116580
+high      63858
+Name: count, dtype: int64
+Dropped 1 loans with missing numeric features -> 449,154 left
+Dropped 3,202 loans with impossible rate/term
+Capping jobs at 100 (affects 4,097 loans)
+Capping term at 306 (affects 3,495 loans)
+                 mean   min     max
+log_loan_amt    11.85  6.91   15.42
+guar_share       0.67  0.08    1.00
+rate             6.48  3.25   15.75
+term           125.51  1.00  306.00
+jobs            10.64  0.00  100.00
+variable_rate    0.80  0.00    1.00
+corporation      0.88  0.00    1.00
+collateral       0.74  0.00    1.00
+revolver         0.29  0.00    1.00
+franchise        0.09  0.00    1.00
+
+business_age:
+ business_age
+established    297105
+startup         66680
+young           57997
+unanswered      24170
+
+industry:
+ industry
+72    55487
+23    47196
+54    43863
+44    43688
+62    42947
+81    39196
+42    23496
+48    21914
+56    21328
+45    19040
+33    18121
+71    11708
+
+division:
+ division
+East North Central    81138
+Pacific               74575
+South Atlantic        62431
+Middle Atlantic       51379
+West South Central    44341
+Mountain              43424
+West North Central    37632
+New England           30515
+East South Central    16200
+other                  4317
+
+processing:
+ processing
+SBA Express Program                204247
+Preferred Lenders Program          151306
+7a General                          37660
+Small Loan Advantage Initiative     20126
+other                                8178
+Community Express                    8008
+Patriot Express Loans                7127
+Community Advantage Initiative       3554
+Rural Loan Initiative                3433
+Working Capital CAPLine              2313
+
+Processing method by regime:
+ regime                            high     low
+processing                                    
+7a General                        3929   33731
+Community Advantage Initiative     976    2578
+Community Express                    0    8008
+Patriot Express Loans                0    7127
+Preferred Lenders Program        30868  120438
+Rural Loan Initiative                0    3433
+SBA Express Program              26936  177311
+Small Loan Advantage Initiative      0   20126
+Working Capital CAPLine            194    2119
+other                              340    7838
+
+X: 445,952 loans x 49 features | default rate 1.79%
+['log_loan_amt', 'guar_share', 'rate', 'jobs', 'variable_rate', 'corporation', 'collateral', 'revolver', 'franchise', 'business_age_startup', 'business_age_unanswered', 'business_age_young', 'industry_23', 'industry_31', 'industry_32', 'industry_33', 'industry_42', 'industry_44', 'industry_45', 'industry_48', 'industry_51', 'industry_52', 'industry_53', 'industry_54', 'industry_56', 'industry_61', 'industry_62', 'industry_71', 'industry_72', 'industry_81', 'industry_other', 'division_East South Central', 'division_Middle Atlantic', 'division_Mountain', 'division_New England', 'division_Pacific', 'division_South Atlantic', 'division_West North Central', 'division_West South Central', 'division_other', 'processing_Community Advantage Initiative', 'processing_Community Express', 'processing_Patriot Express Loans', 'processing_Preferred Lenders Program', 'processing_Rural Loan Initiative', 'processing_SBA Express Program', 'processing_Small Loan Advantage Initiative', 'processing_Working Capital CAPLine', 'processing_other']
+               loans  defaults    rate
+set   regime                          
+test  high     18973       484  0.0255
+      low     114813      1911  0.0166
+train high     44270      1129  0.0255
+      low     267896      4460  0.0166
+Converged: True
+Pseudo R2: 0.1201 | Log-lik: -24,657
+                Coef.  Std.Err.   P>|z|
+high_rate      0.0758    0.0205  0.0002
+log_loan_amt  -0.1642    0.0069  0.0000
+guar_share     0.3030    0.1081  0.0051
+rate           0.0927    0.0043  0.0000
+jobs           0.0004    0.0005  0.4015
+variable_rate  0.1098    0.0189  0.0000
+corporation    0.0185    0.0174  0.2878
+collateral    -0.0874    0.0150  0.0000
+revolver      -0.0998    0.0184  0.0000
+franchise      0.0628    0.0238  0.0082
+        actual  predicted
+regime                   
+high    0.0255     0.0251
+low     0.0166     0.0166
+
+03_models.py failed. Stopping.
+exit 1

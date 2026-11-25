@@ -1,0 +1,18 @@
+{
+  "rf_leaf": {
+    "high": 50,
+    "low": 200
+  },
+  "xgb": {
+    "high": {
+      "depth": 2,
+      "lr": 0.1,
+      "trees": 200
+    },
+    "low": {
+      "depth": 2,
+      "lr": 0.03,
+      "trees": 200
+    }
+  }
+}

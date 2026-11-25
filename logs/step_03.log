@@ -1,0 +1,150 @@
+Main:
+ regime
+low     385297
+high     63858
+Name: count, dtype: int64
+
+Robustness:
+ regime_robust
+low      268717
+other    116580
+high      63858
+Name: count, dtype: int64
+Dropped 1 loans with missing numeric features -> 449,154 left
+Dropped 3,202 loans with impossible rate/term
+Capping jobs at 100 (affects 4,097 loans)
+Capping term at 306 (affects 3,495 loans)
+                 mean   min     max
+log_loan_amt    11.85  6.91   15.42
+guar_share       0.67  0.08    1.00
+rate             6.48  3.25   15.75
+term           125.51  1.00  306.00
+jobs            10.64  0.00  100.00
+variable_rate    0.80  0.00    1.00
+corporation      0.88  0.00    1.00
+collateral       0.74  0.00    1.00
+revolver         0.29  0.00    1.00
+franchise        0.09  0.00    1.00
+
+business_age:
+ business_age
+established    297105
+startup         66680
+young           57997
+unanswered      24170
+
+industry:
+ industry
+72    55487
+23    47196
+54    43863
+44    43688
+62    42947
+81    39196
+42    23496
+48    21914
+56    21328
+45    19040
+33    18121
+71    11708
+
+division:
+ division
+East North Central    81138
+Pacific               74575
+South Atlantic        62431
+Middle Atlantic       51379
+West South Central    44341
+Mountain              43424
+West North Central    37632
+New England           30515
+East South Central    16200
+other                  4317
+
+processing:
+ processing
+SBA Express Program                204247
+Preferred Lenders Program          151306
+7a General                          37660
+Small Loan Advantage Initiative     20126
+other                                8178
+Community Express                    8008
+Patriot Express Loans                7127
+Community Advantage Initiative       3554
+Rural Loan Initiative                3433
+Working Capital CAPLine              2313
+
+Processing method by regime:
+ regime                            high     low
+processing                                    
+7a General                        3929   33731
+Community Advantage Initiative     976    2578
+Community Express                    0    8008
+Patriot Express Loans                0    7127
+Preferred Lenders Program        30868  120438
+Rural Loan Initiative                0    3433
+SBA Express Program              26936  177311
+Small Loan Advantage Initiative      0   20126
+Working Capital CAPLine            194    2119
+other                              340    7838
+
+X: 445,952 loans x 49 features | default rate 1.79%
+['log_loan_amt', 'guar_share', 'rate', 'jobs', 'variable_rate', 'corporation', 'collateral', 'revolver', 'franchise', 'business_age_startup', 'business_age_unanswered', 'business_age_young', 'industry_23', 'industry_31', 'industry_32', 'industry_33', 'industry_42', 'industry_44', 'industry_45', 'industry_48', 'industry_51', 'industry_52', 'industry_53', 'industry_54', 'industry_56', 'industry_61', 'industry_62', 'industry_71', 'industry_72', 'industry_81', 'industry_other', 'division_East South Central', 'division_Middle Atlantic', 'division_Mountain', 'division_New England', 'division_Pacific', 'division_South Atlantic', 'division_West North Central', 'division_West South Central', 'division_other', 'processing_Community Advantage Initiative', 'processing_Community Express', 'processing_Patriot Express Loans', 'processing_Preferred Lenders Program', 'processing_Rural Loan Initiative', 'processing_SBA Express Program', 'processing_Small Loan Advantage Initiative', 'processing_Working Capital CAPLine', 'processing_other']
+               loans  defaults    rate
+set   regime                          
+test  high     18973       484  0.0255
+      low     114813      1911  0.0166
+train high     44270      1129  0.0255
+      low     267896      4460  0.0166
+Converged: True
+Pseudo R2: 0.1201 | Log-lik: -24,657
+                Coef.  Std.Err.   P>|z|
+high_rate      0.0758    0.0205  0.0002
+log_loan_amt  -0.1642    0.0069  0.0000
+guar_share     0.3030    0.1081  0.0051
+rate           0.0927    0.0043  0.0000
+jobs           0.0004    0.0005  0.4015
+variable_rate  0.1098    0.0189  0.0000
+corporation    0.0185    0.0174  0.2878
+collateral    -0.0874    0.0150  0.0000
+revolver      -0.0998    0.0184  0.0000
+franchise      0.0628    0.0238  0.0082
+        actual  predicted
+regime                   
+high    0.0255     0.0251
+low     0.0166     0.0166
+                  pp  Pr(>|z|)
+high_rate      0.314     0.000
+log_loan_amt  -0.649     0.000
+guar_share     1.198     0.005
+rate           0.367     0.000
+jobs           0.002     0.402
+variable_rate  0.406     0.000
+corporation    0.072     0.282
+collateral    -0.352     0.000
+revolver      -0.386     0.000
+franchise      0.261     0.012
+Converged: True
+Pseudo R2: 0.1201 (main effects: 0.1201)
+                       Coef.  Std.Err.   P>|z|
+high_rate             0.1019    0.0447  0.0227
+variable_rate         0.1142    0.0201  0.0000
+high_x_variable_rate -0.0308    0.0470  0.5122
+
+Regime effect (pp) by rate type:
+ variable_rate
+fixed       0.312
+variable    0.314
+dtype: float64
+               AME_pp  SE_pp       p stars
+high_rate       0.314  0.089  0.0004   ***
+variable_rate   0.406  0.065  0.0000   ***
+rate            0.367  0.017  0.0000   ***
+log_loan_amt   -0.649  0.028  0.0000   ***
+guar_share      1.198  0.428  0.0051   ***
+collateral     -0.352  0.062  0.0000   ***
+revolver       -0.386  0.070  0.0000   ***
+franchise       0.261  0.104  0.0119    **
+jobs            0.002  0.002  0.4015      
+corporation     0.072  0.067  0.2818      
+Saved model_data.pkl
