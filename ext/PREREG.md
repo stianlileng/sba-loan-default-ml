@@ -623,3 +623,142 @@ nothing to interact with, so for the episode comparison the flexible Probit uses
 
 No-rate, no-collateral results are compared only against no-rate, no-collateral benchmarks on the
 same episode. They are never set against the paper's headline numbers, which have both features.
+
+
+---
+
+# Addendum 5, 2026-11-25: phase 5d, does local unemployment explain the region shift?
+
+Written and committed before anything in phase 5d runs. The FRED data was already downloaded
+(2026-11-24) but no model has touched it.
+
+## The question
+
+The paper reports that Census division gains SHAP importance in the high-rate regime: +2.7 points for
+Probit, +6.3 for RF, +5.2 for XGB, which it attributes to higher default rates in the Pacific and
+Middle Atlantic divisions. It then states a conjecture it says the data cannot test:
+
+> "if region matters more for predicting default under high rates (see the RQ3 results), that shift
+> may reflect regional economic conditions, such as local unemployment, rather than anything about
+> the loans themselves. Loan-level data alone can't test this."
+
+With state-level unemployment merged in, it can be tested. Two separable questions:
+
+- **(a) Predictive value.** Does local unemployment improve default prediction at all?
+- **(b) Absorption.** Does it take over the work that `division` is doing, and specifically the extra
+  work `division` does in the high regime?
+
+A referee will read (b) as the real question. (a) can come out zero and (b) can still be informative.
+
+## Data
+
+`data_ext/fred/stateur_1..5.csv`: 51 monthly series (50 states plus DC), 1976-01 to 2026-10,
+downloaded 2026-11-24. Verified before writing this: 51 distinct series, no duplicate columns, and
+**zero missing cells** in all three modelling windows (2009-2015, 2020-2021, 2022-03 to 2023-06).
+
+Merge key: `projectstate` x approval year-month.
+
+**Territories.** 4,335 of the 449,155 regime-sample loans (0.965%) are in PR, GU, VI, MP or FM, which
+have no state series. Fixed rule: **keep those loans, impute the cross-state median unemployment for
+that month, and add a `ur_imputed` indicator.** Dropping them would change the sample and break
+comparability with the paper's frozen numbers, which is a worse trade than imputing 1%. A sensitivity
+that drops them instead will be reported.
+
+## Features, and the lookahead rule
+
+**All primary features must be observable at approval.** The paper's models use application-time data
+only, and a feature measured after approval would not be available in deployment. Three primary
+features:
+
+| feature | definition |
+|---|---|
+| `ur_level` | state unemployment rate in the approval month |
+| `ur_rel_med` | `ur_level` minus the cross-state median that month |
+| `ur_chg_12m` | `ur_level` minus the same state 12 months before approval |
+
+`ur_rel_med` separates "this state is weak" from "the whole country is weak", which is the part that
+could plausibly substitute for a region dummy. `ur_chg_12m` is the local trend. All three use only
+information dated at or before the approval month.
+
+**One lookahead variant, clearly labelled.** `ur_chg_fwd36` (state unemployment 36 months after
+approval minus at approval) will be run as a single extra arm, reported separately, and described in
+RESULTS.md as **not deployable**. It exists only to bound how much of default timing is local
+macroeconomics. It is never pooled with the primary results and never quoted as a predictive gain.
+
+## Design
+
+Primary design is **the paper's own**: `ext_common.build_frame`, `split(seed=42)`,
+`option_b_sets(seed=42)`, including the `fix_high` column treatment. This is deliberate. Phase 1F
+showed the paper's design is not comparable across regimes, but phase 5d's target is the paper's
+Figure 5 SHAP decomposition, so it has to sit on the same design to be comparable to it.
+
+Secondary design, AUC only, no SHAP: the **fair matched** design (`common_spec`, matched at 1,129
+events, seed 42), to check that any conclusion is not an artifact of the paper's asymmetry.
+
+Arms, in each regime:
+
+| arm | features |
+|---|---|
+| `base` | the paper's features (no UR) |
+| `ur` | base + the three primary UR features |
+| `ur_fwd` | base + the three primary + `ur_chg_fwd36` (lookahead, reported separately) |
+
+Models in every arm: Probit, flexible Probit, RF, XGB.
+
+**Hyperparameters.** The `base` arm reuses the paper's frozen tuned settings, so it must reproduce the
+paper's AUCs exactly; that is the built-in correctness check. The `ur` and `ur_fwd` arms are retuned,
+because the feature set changed, by 5-fold CV on training data only with the 1-SE rule, over the same
+grids used elsewhere in `ext/`: RF `min_samples_leaf` in {50, 100, 200}; XGB depth 2 with
+`n_estimators` in {200, 400, 800} and learning rate in {0.03, 0.1}; flexible Probit spline df in
+{3, 4, 5, 6}. Test data is never used for tuning.
+
+**Inference.** 1,000 paired bootstrap draws, seed 42, via `ext_common.boot_indices`, same RNG
+consumption order as the frozen `07_tuned.py`. Each draw scores every model and arm on the same
+resampled loans, so arm-to-arm differences are paired.
+
+**SHAP.** Same protocol as the paper: mean |SHAP| on 5,000 test loans per regime, seed 42, summed
+within each original field, converted to a share of the total. The three UR features are summed into
+one new group, `local_conditions`. Reported next to the paper's own shares.
+
+## Decision rules, fixed now
+
+**D1, predictive value.** Local unemployment adds predictive value in a regime if the AUC gain from
+`base` to `ur` is **at least +0.002** and its paired bootstrap CI excludes zero. Below either
+threshold: record "no predictive value" and say so plainly.
+
+**D2, absorption.** Local unemployment absorbs the region effect if **both** hold in the high regime:
+the `division` SHAP share falls by **at least 2.0 percentage points** from `base` to `ur`, **and** the
+high-minus-low `division` gap shrinks by **at least 25%** of its base value (so RF's +6.3 pp would
+have to fall to +4.7 or below).
+
+**D3, orthogonality.** If `division`'s share moves by **less than 1.0 pp** while `local_conditions`
+takes a share above zero, conclude that region and local unemployment carry **different**
+information, and that the paper's conjecture is not supported.
+
+**D4.** D1 and D2 are independent. A finding of "no predictive value but real absorption" is possible
+and would be reported as such, because absorption is about what the model leans on, not about
+accuracy.
+
+Every arm is reported whatever it shows, including outcomes that leave the paper's conjecture
+unsupported or that weaken the RQ3 region finding.
+
+## Checks built in before any result is read
+
+1. The `base` arm must return Probit 0.767 / 0.776 and RF 0.786 / 0.786, asserted in code against
+   the frozen values. If it does not, the merge broke something and nothing else is reportable.
+2. The merge must not change the row count, asserted.
+3. Post-merge missing UR cells must be exactly zero, and the imputed count must equal the territory
+   loan count in that split, asserted.
+4. Every AUC double-computed via `ext_common.auc_checked` (`roc_auc_score` against a rank
+   implementation).
+5. `ur_chg_fwd36` must be absent from the `base` and `ur` feature matrices, asserted by name.
+
+## What phase 5d will not do
+
+- It will not claim causation. UR entering a model says the model leans on it, nothing more.
+- It will not re-open the paper's region finding on its own. The paper's `division` result is
+  bit-identical across machines (phase 0); phase 5d only asks what it is made of.
+- It will not use the lookahead feature in any headline number.
+- It will not train or test by region. That was the other half of the paper's future-research item and
+  is out of scope here; if phase 5d finds absorption, that is the natural follow-up and will be named
+  as such rather than quietly attempted.
