@@ -1,0 +1,20 @@
+--- phase 4R: retune promise + stratified repeated lender split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+frozen: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}, 'low': {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}} | spline_df {'high': 6, 'low': 3}
+  high pool 63,243 loans, 1,613 defaults, 1,548 lenders
+  low  pool 382,709 loans, 6,371 defaults, 3,080 lenders
+
+=== Part A: retuned on each split's own training set ===
+  retuning time/high on 44,270 training loans
+    time/high: rf_leaf 100 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (160s)
+    frozen   probit 0.7705  flex_probit 0.7762  rf 0.7866  xgb 0.7739
+    retuned  probit 0.7705  flex_probit 0.7768  rf 0.7824  xgb 0.7690
+  retuning time/low on 267,896 training loans

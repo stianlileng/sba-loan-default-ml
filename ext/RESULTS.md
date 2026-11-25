@@ -765,23 +765,35 @@ whether or not anything was absorbed. The test that means something compares eac
 share against `base x (100 - UR share) / 100`. A ratio below 1 is absorption that renormalisation
 does not explain.
 
-| ratio, actual / renormalisation-expected | `division` | `industry` |
-|---|---|---|
-| Probit high | **0.72** | 1.01 |
-| RF high | **0.61** | **0.44** |
-| XGB high | **0.47** | **0.51** |
-| Probit low | 0.99 | 1.00 |
-| RF low | 0.87 | 1.00 |
-| XGB low | 0.78 | 0.92 |
+Computed in the script and saved to `phase5d_absorption.csv`. Ratios below 0.85 are flagged.
+
+| ratio, actual / renormalisation-expected | `division` | `industry` | `business_age` | `rate` |
+|---|---|---|---|---|
+| Probit high | **0.72** | 1.01 | **0.41** | 1.77 |
+| RF high | **0.61** | **0.44** | 0.91 | 1.09 |
+| XGB high | **0.47** | **0.51** | **0.70** | 1.67 |
+| Probit low | 0.99 | 1.00 | 0.99 | 1.00 |
+| RF low | 0.87 | 1.00 | **0.85** | 0.93 |
+| XGB low | **0.78** | 0.92 | — | 1.01 |
 
 **The absorption is real and it is specific to the high regime.** In the high regime `division`'s
 share falls to between 47% and 72% of what renormalisation alone predicts. In the low regime the
-Probit's ratios are 0.99 to 1.01, which is to say exactly proportional and therefore no absorption at
-all; the trees show only mild movement (0.78 to 0.87).
+Probit's ratios are 0.99 to 1.01 across every group, which is to say exactly proportional and
+therefore no absorption at all; the trees show only mild movement (0.78 to 0.87).
 
-**And unemployment absorbs industry too, in the tree models.** RF high `industry` falls to 0.44 of
-expected and XGB to 0.51. So what the trees were extracting from geography and sector in the
-high-rate period was substantially local labour-market conditions.
+**Unemployment absorbs industry and business age too, not just region.** RF high `industry` falls to
+0.44 of expected and XGB to 0.51; `business_age` falls to 0.41 for the high-regime Probit and 0.70
+for XGB. So what the models were extracting from geography, sector and firm age in the high-rate
+period was substantially local labour-market conditions. That is a broader claim than the paper's
+conjecture, which named only region, and it is the more accurate description.
+
+**One thing not to over-read: `rate`'s share rises.** Probit high goes to 1.77 of expected and XGB to
+1.67. Shares must sum to 100, so when four groups fall something has to rise, and `rate` is where it
+goes. For the high-regime Probit the fall in `division`, `log_loan_amt` and `business_age` frees
+about 7 points and `rate` gains about 10, so the rise is a little more than pure reallocation. A
+reasonable gloss is that controlling local conditions lets the rate contribution stand out, but this
+is a reallocation inside a normalised decomposition and it is not evidence about the rate's effect on
+default. It is noted and not built on.
 
 The `local_conditions` share itself tells the same story: 14.6, 10.3 and 14.1 percent in the high
 regime against 3.3, 5.1 and 5.4 in the low. Unemployment matters about three times as much to these
