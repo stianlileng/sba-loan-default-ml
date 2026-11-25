@@ -1,0 +1,13 @@
+--- rebuild and verify against frozen split ---
+
+held fixed: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}, 'low': {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}} | spline_df {'high': 6, 'low': 3}
+  seed 42 done
+  seed 1 done
+  seed 2 done
+  seed 3 done
+  seed 4 done
+  seed 5 done
+  seed 6 done
+  seed 7 done
+  seed 8 done
+  seed 9 done
