@@ -313,3 +313,110 @@ first.
 - No overwriting `output/` or editing scripts 01 to 16.
 - No causal language. These are prediction models.
 - No quiet rerun with a different seed because the first one was inconvenient.
+
+---
+
+# Addendum, 2026-11-24: phase 7, referee-proofing
+
+Stian approved phases 1 to 5 and asked for anything else that would strengthen the paper. These are
+pre-registered the same way, before running. Phase 7 runs after phases 1 to 5.
+
+## 7a. Default-count matching (the one that could change a conclusion)
+
+Found while setting up phase 1. The paper size-matches the two training sets on **loans**, 44,270
+each. But the default counts are not matched:
+
+| train set | loans | defaults |
+|---|---|---|
+| high | 44,270 | 1,129 |
+| low (size-matched) | 44,270 | 737 |
+
+The high regime training set has 53 percent more defaults than the low one. ML gains over a linear
+index usually grow with the number of minority-class events, so "the edge is bigger in the high
+regime" and "the high regime has more defaults to learn from" are confounded in the paper's design.
+This is the most serious threat to RQ2 that I can see, and it is cheap to test.
+
+Design: rebuild the low training set by matching on **defaults** instead of loans. Draw from the low
+training pool so the low train set has 1,129 defaults, keeping the low regime's own default rate, so
+the low train set gets larger in loans (roughly 68,000) while events match. Also run the mirror
+version: subsample the high train set down to 737 defaults at the high regime's default rate, so the
+high train set shrinks instead. Running both means the result cannot be an artifact of which set got
+resized.
+
+Then recompute the RF, XGB, flexible Probit and Probit edges and the high minus low difference, same
+bootstrap, same seed.
+
+Pre-specified read:
+- If high minus low stays positive and similar, the regime story is not a default-count artifact and
+  the paper gets stronger.
+- If high minus low shrinks toward zero under event matching, then the paper's RQ2 result is partly
+  about event counts, not the rate regime, and the paper needs to say so. I will say so.
+
+## 7b. Leakage audit of every field
+
+The paper drops `term` because the SBA rewrites it after modification or charge-off. That is the
+right call, and a referee will ask why only that field. So: a field-by-field table over all 42 FOIA
+columns stating whether the value is fixed at origination or can be revised afterwards, the evidence
+for the call, and whether it is used in the models.
+
+Evidence used per field: compare the field across the three FOIA vintages where loans overlap, and
+check whether its distribution differs between charged-off and still-open loans in a way that only
+post-hoc revision would explain. For a hard check on candidates, refit the model with the field
+dropped and report the AUC change.
+
+Fields I already consider suspect and will test explicitly: `jobssupported`, `collateralind`,
+`revolverstatus`, `franchisecode`, `sbaguaranteedapproval`, `soldsecmrktind`.
+
+## 7c. Permutation test for the high minus low difference
+
+The paper's headline high minus low RF edge is +0.009 with a 95% CI of [-0.0004, 0.021], so it does
+not exclude zero, while the 2010-15 robustness version (+0.012 [0.001, 0.024]) does. That pair of
+results is fragile and the bootstrap is not the most direct test.
+
+Design: permute the regime label across the pooled test loans 1,000 times, seed 42, holding each
+regime's loan count and default count fixed, recompute the high minus low edge each time, and report
+where the observed +0.009 falls in that null. Gives a one-number p-value for RQ2.
+
+Pre-specified read: I report the p-value whatever it is. If it is above 0.05 I say the regime
+difference is suggestive and not statistically significant, and that the paper should drop any
+wording implying it is established.
+
+## 7d. Lender-clustered CIs on the paper's main results
+
+The headline CIs resample loans independently, but loans from the same lender share underwriting, so
+the true standard errors are probably wider. Phase 4b builds the lender clustering already, so this
+reuses it on the paper's own random split: recompute the frozen RF, XGB and Probit edge CIs with a
+lender-clustered bootstrap, B = 1,000, seed 42, and report them next to the iid ones.
+
+Pre-specified read: if the clustered CIs are much wider, the paper's CIs are too narrow and the
+headline intervals need replacing.
+
+## 7e. Regime composition, including COVID-era contamination
+
+The low regime pools 2009-15 with 2020-21. 2020-21 SBA lending ran under CARES Act fee waivers and
+subsidies, so it may not be a normal low-rate period. The paper's own robustness check drops 2009,
+2020 and 2021, and that is exactly where high minus low turns significant, which is suggestive.
+
+Design: a composition table by regime and by year for the `program` field, processing method,
+industry mix, loan size and guarantee share, plus the per-year RF, XGB and Probit AUCs inside the low
+regime. Report whether 2020-21 behaves like 2009-15 or like its own thing.
+
+Pre-specified read: if 2020-21 is an outlier, say plainly that the main low regime is a mix of two
+different lending environments and that the 2010-15 robustness spec is the cleaner comparison.
+
+## 7f. Alternative default definitions
+
+Charge-off within 36 months is administrative and lagged. Re-run the headline edges with the default
+flag at 24 and 48 months, and with a version that also counts loans whose `loanstatus` indicates
+liquidation without a charge-off date yet. Report all of them. No new tuning: frozen hyperparameters.
+
+## 7g. DeLong variance as a second inference method
+
+Alongside the bootstrap, report DeLong standard errors for each paired AUC difference on the test
+sets. Cheap, analytic, standard in the ROC literature, and an independent check that the bootstrap
+CIs are not an artifact of the resampling code.
+
+## What phase 7 will not do
+
+No change to the paper's frozen numbers, and no reporting of only the checks that pass. Each of 7a
+to 7g gets reported with its result, including results that weaken the paper.
