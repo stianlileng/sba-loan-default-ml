@@ -32,3 +32,7 @@ DESIGN F-high: 43,000 loans / 1,129 defaults per regime
 DESIGN F-low: 43,000 loans / 737 defaults per regime
   tuning F-low/high on replicate 0 (43,000 loans, 737 def, rate 1.7140%)
     spline df CV: df3=0.7756 df4=0.7779 df5=0.7764 df6=0.7758 -> 4
+    L2 C -> 3.162
+    RF leaf -> 10
+    XGB -> {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 400}
+  tuning F-low/low on replicate 0 (43,000 loans, 737 def, rate 1.7140%)

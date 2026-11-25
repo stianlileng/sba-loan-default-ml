@@ -33,3 +33,54 @@ Random seed is 42 throughout. Prediction, not causation: AMEs and SHAP show what
 
 ## Known caveat
 XGBoost uses row/column subsampling, and its random draws differ across operating systems, so XGBoost numbers can differ in the third decimal between machines (Probit and Random Forest reproduce exactly).
+
+## Extensions (`ext/`)
+
+Work done after the class paper, aimed at publication. Nothing in `ext/` writes to `output/` or
+changes scripts 01 to 16: the paper's frozen results stay exactly as they are. New results go to
+`ext/output/`, console output to `logs/ext_*.log`.
+
+The design for every extension was pre-registered in `ext/PREREG.md` before the code ran, including
+the decision rules and the three addenda recording where the plan had to change and why.
+
+```
+python run_all.py            # must run first, produces the pickles ext/ reads
+python ext/run_all_ext.py    # then the extensions, in dependency order
+```
+
+`ext/run_all_ext.py --only 21 28` runs a subset; `--keep-going` runs past a failure.
+
+| Script | What it does |
+|---|---|
+| `ext_common.py` | Shared helpers. Rebuilds the paper's design matrix from `sba7a_clean.csv` and hard-asserts it reproduces `model_data.pkl` before any phase may use it. Also the AUC double-check, the paper-order bootstrap draws, and the matched-sampling helpers. |
+| `21_flex_benchmarks.py` | Phase 1. B-spline Probit, plain Logit and L2 Logit against RF and XGB, spline df and penalty by CV on training data only. |
+| `22_fair_design.py` | Phase 1F. The fair matched design: both regimes equal on loans, defaults, base rate and feature set, two anchor points, 10 replicate draws, everything retuned per design. |
+| `23_seeds.py` | Phase 2. The whole chain over 20 seeds, plus a 3-seed retune check. |
+| `24_episode2_diag.py` | Phase 3a. Data quality for approvals 2004 to 2008. |
+| `25_validation.py` | Phase 4. Time split and lender split, both matchings, lender-clustered CIs. |
+| `26_metrics.py` | Phase 5a/5b. Brier, log loss, PR-AUC, calibration curves, Platt and isotonic. |
+| `27_real_dollars.py` | Phase 5c. The dollar table deflated to June 2026 with CPI. |
+| `28_inference.py` | Phase 7c/7d/7g. DeLong standard errors and lender-clustered CIs on the paper's own numbers. |
+| `29_leakage_composition.py` | Phase 7b/7e. Field-by-field leakage audit and what the low regime is made of. |
+| `30_alt_default.py` | Phase 7f. 12, 24 and 36 month default windows. |
+| `31_episode2_model.py` | Phase 3-alt. Both high-rate episodes on the feature set that exists in both. |
+
+Write-ups: `ext/RESULTS.md` (every table, with a plain reading of each) and
+`ext/CHANGES_TO_PAPER.md` (which claims hold, which need rewording, old and new wording side by
+side). The paper itself is not edited by any of this.
+
+### Extra data
+
+`27_real_dollars.py` needs `data_ext/fred/CPIAUCNS.csv` and `31_episode2_model.py` needs the raw FOIA
+CSVs. `data_ext/` is gitignored. The CPI series is
+`https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS`.
+
+### Two things the data will not support
+
+- **No second high-rate episode with the paper's features.** `InitialInterestRate` is 100% missing
+  for approvals 2004 to 2007 and 89% missing in 2008. The 2004-06 hiking cycle cannot be modelled
+  with `rate` in the specification, so `31_episode2_model.py` compares the two episodes on the
+  common no-rate feature set instead, and no-rate numbers are never compared to the paper's.
+- **No liquidation-inclusive default flag.** `LoanStatus` takes only PIF, EXEMPT and CHGOFF. A
+  48-month window is also unavailable for the high regime, since approvals run to June 2023 and the
+  data is as of June 2026.
