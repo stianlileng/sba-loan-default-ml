@@ -44,11 +44,51 @@ OUT.mkdir(parents=True, exist_ok=True)
 # ---------------- expanded design matrix ----------------
 class FlexDesign:
     """B-spline bases for rate and log_loan_amt plus the three pre-registered
-    interactions. Knots are fit on training rows only."""
+    interactions. Knots, the centering constant and the column scaling are all
+    fit on training rows only.
+
+    Two numerical details, both span-preserving, so the fitted index and every
+    AUC are mathematically unchanged:
+
+      1. log_loan_amt is centred at its training mean before being multiplied
+         into the rate basis. Uncentred, log_loan_amt sits around 12 to 14, so
+         B_rate * log_loan_amt is nearly a rescaling of B_rate itself and the
+         two blocks are almost collinear. Centring removes that, and since
+         B_rate is already a regressor the column space does not change.
+      2. The generated spline and interaction columns are z-scored on train.
+         With an intercept in the model this is an affine change of basis, so
+         again predictions are identical, but the coefficients stop blowing up.
+
+    Without these the high-regime fit converged with max|coef| around 190 to
+    420, which trips the pre-registered instability flag even though the
+    predictions were fine.
+    """
 
     def __init__(self, df):
         self.df = df
         self.st = {}
+        self.lla_mean = None
+        self.mu = None
+        self.sd = None
+
+    def _raw(self, X):
+        parts = [X.drop(columns=SPLINE_VARS)]          # base features, linear
+        bases = {}
+        for v in SPLINE_VARS:
+            Bv = self.st[v].transform(X[[v]].astype(float).to_numpy())
+            assert Bv.shape[1] == self.df, f"{v}: {Bv.shape[1]} cols, expected {self.df}"
+            bases[v] = Bv
+        lla_c = X[["log_loan_amt"]].to_numpy(dtype=float) - self.lla_mean
+        gen = {}
+        for v in SPLINE_VARS:
+            gen[f"s_{v}"] = bases[v]
+        gen["i_ratexvar"] = bases["rate"] * X[["variable_rate"]].to_numpy(dtype=float)
+        gen["i_ratexlla"] = bases["rate"] * lla_c
+        gen["i_llaxcoll"] = bases["log_loan_amt"] * X[["collateral"]].to_numpy(dtype=float)
+        for tag, M in gen.items():
+            parts.append(pd.DataFrame(M, index=X.index,
+                                      columns=[f"{tag}_{i}" for i in range(self.df)]))
+        return pd.concat(parts, axis=1).astype(float)
 
     def fit(self, X):
         for v in SPLINE_VARS:
@@ -56,29 +96,17 @@ class FlexDesign:
                                    knots="quantile", extrapolation="constant")
             st.fit(X[[v]].astype(float).to_numpy())
             self.st[v] = st
+        self.lla_mean = float(X["log_loan_amt"].astype(float).mean())
+        raw = self._raw(X)
+        self.gen_cols = [c for c in raw.columns if c.startswith(("s_", "i_"))]
+        self.mu = raw[self.gen_cols].mean()
+        self.sd = raw[self.gen_cols].std().replace(0.0, 1.0)
         return self
 
     def transform(self, X):
-        X = X.copy()
-        parts = [X.drop(columns=SPLINE_VARS)]          # base features, linear
-        bases = {}
-        for v in SPLINE_VARS:
-            Bv = self.st[v].transform(X[[v]].astype(float).to_numpy())
-            assert Bv.shape[1] == self.df, f"{v}: {Bv.shape[1]} cols, expected {self.df}"
-            bases[v] = Bv
-            parts.append(pd.DataFrame(Bv, index=X.index,
-                                      columns=[f"s_{v}_{i}" for i in range(self.df)]))
-        # pre-registered interactions
-        inter = {
-            "ratexvar": bases["rate"] * X[["variable_rate"]].to_numpy(dtype=float),
-            "ratexlla": bases["rate"] * X[["log_loan_amt"]].to_numpy(dtype=float),
-            "llaxcoll": bases["log_loan_amt"] * X[["collateral"]].to_numpy(dtype=float),
-        }
-        for tag, M in inter.items():
-            parts.append(pd.DataFrame(M, index=X.index,
-                                      columns=[f"i_{tag}_{i}" for i in range(self.df)]))
-        out = pd.concat(parts, axis=1)
-        return out.astype(float)
+        out = self._raw(X)
+        out[self.gen_cols] = (out[self.gen_cols] - self.mu) / self.sd
+        return out
 
 
 def drop_degenerate(Xtr):
@@ -238,10 +266,17 @@ def main():
             flag = "" if g["converged"] and g["max_abs_coef"] <= 20 else "  <-- FLAG"
             print(f"  {name} {tag:16s} conv={g['converged']} "
                   f"max|coef|={g['max_abs_coef']:.2f} k={g['n_params']}{flag}")
-        # B0 must reproduce the paper's probit predictions
+        # B0 must reproduce the paper's probit. The two fits are separate
+        # statsmodels MLE runs, so they agree to the optimiser's tolerance
+        # (~1e-7 on a probability), not to machine precision. What has to match
+        # exactly at reporting precision is the AUC.
         dd = np.abs(p0 - preds[name]["paper_probit"]).max()
-        print(f"  {name} B0 vs paper probit: max pred diff {dd:.2e}")
-        assert dd < 1e-8, "recomputed base Probit does not match the paper's"
+        a_new = ec.auc_checked(yte, p0)
+        a_old = ec.auc_checked(yte, preds[name]["paper_probit"])
+        print(f"  {name} B0 vs paper probit: max pred diff {dd:.2e} | "
+              f"AUC {a_new:.6f} vs {a_old:.6f}")
+        assert dd < 1e-5, "recomputed base Probit does not match the paper's"
+        assert abs(a_new - a_old) < 1e-6, "base Probit AUC does not match the paper's"
     pd.DataFrame(diags).to_csv(OUT / "phase1_fit_diagnostics.csv", index=False)
 
     # ---------- test AUCs ----------

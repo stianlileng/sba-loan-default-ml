@@ -420,3 +420,83 @@ CIs are not an artifact of the resampling code.
 
 No change to the paper's frozen numbers, and no reporting of only the checks that pass. Each of 7a
 to 7g gets reported with its result, including results that weaken the paper.
+
+---
+
+# Addendum 2, 2026-11-24: the fair design becomes the primary comparison
+
+Stian's instruction: run it the best way that is comparable, with no side having more data, so
+comparability is not a worry. That promotes what was phase 7a into the main design, and widens it.
+
+Everything below replaces phase 7a. Phases 1 to 5 still run on the paper's design too, because the
+paper's published numbers have to stay comparable to something, but the **fair design is the one the
+headline conclusions get read off**.
+
+## Four asymmetries in the paper's design
+
+Found while building phase 1:
+
+1. **Defaults are not matched.** Train sets are matched on loans (44,270 each) but hold 1,129
+   defaults (high) against 737 (low). ML gains over a linear index grow with minority-class events,
+   so "bigger edge in the high regime" is confounded with "more events in the high regime".
+2. **Base rates are not matched.** 2.55 percent high against 1.66 percent low in train.
+3. **Feature sets are not the same.** The high regime runs 47 columns because of the `fix_high`
+   separation fix, the low regime runs 49. The regimes are literally different specifications.
+4. **Test precision is not matched.** High test is 18,973 loans / 484 defaults, low test is
+   114,813 / 1,911. The low edge is estimated far more precisely, so the high minus low difference
+   mixes a real difference with a precision difference.
+
+## The fair design
+
+**Common feature set.** Both regimes use the same 47-column specification, the `fix_high` columns
+applied to high and low alike. Identical specification in both regimes. Cost: the low regime loses
+the `business_age_unanswered` dummy and one processing distinction, so I also report the 49-column
+low fit as a sensitivity and state what it changes.
+
+**Matched training sets.** Equal loans, equal defaults and therefore equal base rate in both
+regimes. Run at both anchor points so nothing depends on which side got resized:
+
+| design | loans per regime | defaults per regime | base rate |
+|---|---|---|---|
+| F-high | 44,270 | 1,129 | 2.55% |
+| F-low | 44,270 | 737 | 1.66% |
+
+F-high keeps the high train set as the paper has it and enriches the low draw to 1,129 defaults.
+F-low keeps the low event count and thins the high train set to 737 defaults. Both draws are
+stratified and drawn from the regime's own training pool only, so no test row is ever touched.
+
+**Replicate draws.** Each matched draw is random, so a single draw could be lucky. Every matched
+design is run over R = 10 replicate draws, seeds 0 to 9, and I report mean, SD, min and max across
+replicates, not one number. Hyperparameters are tuned once per (design, regime) on replicate 0 and
+then held fixed across replicates, the same way the paper tunes once.
+
+**Matched test sets.** Reported two ways:
+- Full test sets, as the paper does. Unbiased, maximum precision, but unequal precision by regime.
+- Test sets matched on loans and defaults, low thinned to 18,973 loans / 484 defaults, over the same
+  R = 10 replicates, so both regimes' edges carry equal precision. This is the one the high minus low
+  difference gets read off.
+
+**Retuning.** Because the training sets change, RF `min_samples_leaf`, the XGB grid, the spline `df`
+and the L2 `C` are all retuned per (design, regime) by the same 5-fold CV on training data only, with
+the same 1-SE rule `06_tune.py` uses. Reusing the paper's tuned values would import hyperparameters
+that were chosen on an unmatched sample, which is exactly the asymmetry being removed.
+
+**Models.** Base Probit, flexible Probit, plain Logit, L2 Logit, RF, XGB. All six see byte-identical
+train and test matrices within a replicate.
+
+## Decision rules, fixed now
+
+- Primary: RF minus best-linear-index edge, high and low, and the high minus low difference, under
+  F-high with matched test sets, averaged over the 10 replicates.
+- The regime story survives if high minus low stays positive under **both** F-high and F-low and in
+  the large majority of replicates.
+- If high minus low collapses toward zero once defaults and base rates are matched, then the paper's
+  RQ2 finding is substantially a sample-composition artifact, and I will say that in plain words and
+  quantify how much of the original +0.009 it accounts for.
+- If it survives, the paper gets a stronger claim than it currently makes, because it will have
+  survived a matched-sample test the current draft does not run.
+
+## What stays unchanged
+
+Seed discipline, train-only tuning, the paired bootstrap machinery, the self-checks, and the rule
+that every result gets reported including the inconvenient ones.

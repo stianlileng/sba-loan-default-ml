@@ -1,0 +1,93 @@
+env: {
+  "python": "3.14.5",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "machine": "ARM64",
+  "build": "64bit",
+  "processor": "ARMv8 (64-bit) Family 8 Model 1 Revision 201, Qualcomm Technologies Inc",
+  "pandas": "3.0.6",
+  "numpy": "2.5.3",
+  "scikit-learn": "1.9.1",
+  "statsmodels": "0.15.0",
+  "scipy": "1.18.1",
+  "xgboost": "3.4.1",
+  "shap": "0.54.1"
+}
+
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+high: train (44270, 47) (1129 def) | test (18973, 47) (484 def)
+low: train (44270, 49) (737 def) | test (114813, 49) (1911 def)
+
+--- CV for spline df (train only) ---
+  high df=3: CV AUC 0.7822 (sd 0.0125)
+  high df=4: CV AUC 0.7826 (sd 0.0124)
+  high df=5: CV AUC 0.7829 (sd 0.0115)
+  high df=6: CV AUC 0.7837 (sd 0.0110)
+  low df=3: CV AUC 0.7890 (sd 0.0145)
+  low df=4: CV AUC 0.7877 (sd 0.0142)
+  low df=5: CV AUC 0.7869 (sd 0.0145)
+  low df=6: CV AUC 0.7855 (sd 0.0136)
+  high: best df 6 | 1-SE df 3 (cutoff 0.7788)
+  low: best df 3 | 1-SE df 3 (cutoff 0.7825)
+
+--- CV for L2 penalty C (train only) ---
+  high C=0.0001: CV AUC 0.7489
+  high C=0.0003162: CV AUC 0.7610
+  high C=0.001: CV AUC 0.7731
+  high C=0.003162: CV AUC 0.7794
+  high C=0.01: CV AUC 0.7815
+  high C=0.03162: CV AUC 0.7823
+  high C=0.1: CV AUC 0.7833
+  high C=0.3162: CV AUC 0.7835
+  high C=1: CV AUC 0.7833
+  high C=3.162: CV AUC 0.7832
+  high C=10: CV AUC 0.7828
+  high C=31.62: CV AUC 0.7830
+  high C=100: CV AUC 0.7830
+  low C=0.0001: CV AUC 0.7746
+  low C=0.0003162: CV AUC 0.7803
+  low C=0.001: CV AUC 0.7857
+  low C=0.003162: CV AUC 0.7875
+  low C=0.01: CV AUC 0.7879
+  low C=0.03162: CV AUC 0.7887
+  low C=0.1: CV AUC 0.7890
+  low C=0.3162: CV AUC 0.7886
+  low C=1: CV AUC 0.7885
+  low C=3.162: CV AUC 0.7886
+  low C=10: CV AUC 0.7885
+  low C=31.62: CV AUC 0.7885
+  low C=100: CV AUC 0.7885
+  picked C: {'high': '0.3162', 'low': '0.1'}
+
+--- CV AUC per benchmark (train only) ---
+  high B0_probit        CV AUC 0.7798
+  high B1_flex_probit   CV AUC 0.7837
+  high B2_flex_logit    CV AUC 0.7829
+  high B3_l2_logit      CV AUC 0.7835
+  low B0_probit        CV AUC 0.7821
+  low B1_flex_probit   CV AUC 0.7890
+  low B2_flex_logit    CV AUC 0.7889
+  low B3_l2_logit      CV AUC 0.7890
+  best linear index by train CV: {'high': 'B1_flex_probit', 'low': 'B3_l2_logit'}
+
+--- final fits, test scored once ---
+  high B1_flex_probit   conv=True max|coef|=191.61 k=72  <-- FLAG
+  high B2_flex_logit    conv=True max|coef|=423.39 k=72  <-- FLAG
+  high B0_probit        conv=True max|coef|=4.56 k=44
+  high B0 vs paper probit: max pred diff 1.11e-07
+Traceback (most recent call last):
+  File "C:\Users\stian\OneDrive\School\Fall 2026\Econ 675\CapstoneData_rerun_2026-11-24\ext\21_flex_benchmarks.py", line 327, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\stian\OneDrive\School\Fall 2026\Econ 675\CapstoneData_rerun_2026-11-24\ext\21_flex_benchmarks.py", line 244, in main
+    assert dd < 1e-8, "recomputed base Probit does not match the paper's"
+           ^^^^^^^^^
+AssertionError: recomputed base Probit does not match the paper's
