@@ -1,7 +1,7 @@
 # What the extensions mean for the paper
 
 The paper itself is not edited by anything in `ext/`. This file says which claims hold, which need
-rewording, and what to add.
+rewording, and what to add. Every number traces to `ext/output/` and `logs/ext_*.log`.
 
 ## Important limitation of this file
 
@@ -9,66 +9,119 @@ rewording, and what to add.
 the FROZEN results block in `CLAUDE.md` plus the tables in `output/`. So the "current claim" column
 below is the claim **as recorded in CLAUDE.md**, not a quotation from the paper.
 
-I have not invented any quotations. To do the old-wording / new-wording pass the plan asks for, I
-need the manuscript (`.tex`, `.docx`, whatever it is) in the repo or a path to it. Drop it in and I
-will redo this file with exact sentences marked up.
-
-Everything else below (the numbers, the verdicts, the suggested replacement claims) is complete and
-does not depend on having the manuscript.
+I have not invented any quotations. To do the old-wording / new-wording pass properly I need the
+manuscript (`.tex`, `.docx`, whatever it is) in the repo or a path to it. Drop it in and I will redo
+this file with exact sentences marked up. Everything else below is complete and does not depend on
+having it.
 
 ---
 
-## Summary: what survived and what did not
+## The one-paragraph version
+
+The paper's central result survives and can be stated more strongly than it is now: in the high-rate
+regime, tree ensembles beat a linear-index Probit, and they still beat a *flexible* linear index by
+about +0.012 AUC with all 20 of 20 seeds positive on a fully matched design. Three things need to
+change. First, "ML beats Probit" is regime-specific: in the low-rate regime the advantage vanishes
+against a flexible benchmark. Second, the regime difference (RQ2) is directional but not
+statistically established (DeLong p = 0.073). Third, and most seriously, the advantage does not
+survive holding out whole lenders, which is the setting closest to deployment. The paper should also
+lead with PR-AUC rather than AUC, where the gain is 20% relative rather than 1.6%.
+
+---
+
+## Summary table
 
 | # | Claim as recorded in CLAUDE.md | Verdict |
 |---|---|---|
-| 1 | Model sample 445,952; high test 18,973 / 484; low test 114,813 / 1,911; train 44,270 each | **Holds exactly** |
-| 2 | Probit AUC high 0.767, low 0.776; RF 0.786 / 0.786; XGB 0.784 / 0.786 | **Holds exactly** |
-| 3 | RF−Probit edge: high +0.020 [0.011, 0.029], low +0.010 [0.005, 0.016] | **Holds for this split, but overstates the average split by 20 to 30%** |
-| 4 | RF−Probit high−low +0.009 [−0.0004, 0.021] | **Needs rewording. Not significant, and sign flips in a quarter of seeds against a flexible benchmark** |
-| 5 | ML (RF, XGB) beats the Probit at predicting 3-year default | **Holds in the high regime. Does NOT hold in the low regime against a flexible benchmark** |
-| 6 | Robustness (low = 2010-15): RF high−low +0.012 [0.001, 0.024] | **Holds exactly** |
-| 7 | Out-of-time: drops Probit −0.037, RF −0.049, XGB −0.041 to −0.043 | **Holds exactly** |
-| 8 | `term` dropped for leakage | **Holds, and now has direct evidence** (phase 7b) |
-| 9 | XGB can differ in the 3rd decimal across machines | **Holds, and is understated: the CV grid moves up to 0.0037 and SHAP shares up to 1.7 pp** |
-| 10 | The edge is bigger in the high-rate regime (RQ2) | **Mixed. Stronger under fair matching, weaker across splits. See below** |
+| 1 | Sample counts: 445,952 model sample; high test 18,973/484; low test 114,813/1,911; train 44,270 each | **Holds exactly** |
+| 2 | Probit AUC 0.767/0.776; RF 0.786/0.786; XGB 0.784/0.786 | **Holds exactly** |
+| 3 | RF−Probit high +0.020 [0.011, 0.029], low +0.010 [0.005, 0.016] | **Holds for this split; overstates the average split by 20-30%; CIs too narrow by 1.3-1.8x** |
+| 4 | RF−Probit high−low +0.009 [−0.0004, 0.021] | **Point estimate is fine (+0.0088 on the fair design) but it is not significant: DeLong p = 0.073** |
+| 5 | RF and XGB beat the Probit at predicting 3-year default | **Holds in the high regime. Fails in the low regime against a flexible benchmark. Fails under a lender split** |
+| 6 | Robustness (low = 2010-15): RF high−low +0.012 [0.001, 0.024] | **Reproduces exactly, but it is not independent confirmation — see item 12** |
+| 7 | Out-of-time drops: Probit −0.037, RF −0.049, XGB −0.041 to −0.043 | **Holds exactly** |
+| 8 | `term` dropped for leakage | **Holds, and now has direct evidence: `term` alone scores AUC 0.8244** |
+| 9 | XGB can differ in the 3rd decimal across machines | **Holds but understated; also the archived log contradicts the paper** |
+| 10 | The edge is bigger in the high-rate regime | **Directional, not established. Reverses under a time split and a 24-month window** |
+| 11 | (new) The design is comparable across regimes | **Not stated in the paper, and not true: defaults, base rates and feature sets all differ** |
+| 12 | (new) The 2010-15 spec is a robustness check | **It is a different average over a very heterogeneous low regime, not a confirmation** |
 
 ---
 
-## 1. The claim that has to change: "ML beats Probit" is regime-specific
+## 1. Must change: "ML beats Probit" is regime-specific
 
-The paper's benchmark is linear in the index. Give the Probit B-splines on `rate` and
-`log_loan_amt` plus three interactions, pick the flexibility by CV on training data only, and a large
-part of the gap disappears.
+Give the Probit B-splines on `rate` and `log_loan_amt` plus three interactions, with flexibility
+chosen by CV on training data only, and a large part of the gap disappears.
 
 | | paper's Probit | flexible benchmark | RF | gap closed |
 |---|---|---|---|---|
 | high AUC | 0.7669 | 0.7741 | 0.7864 | **36%** |
 | low AUC | 0.7758 | 0.7813 | 0.7858 | **55%** |
 
-| edge | paper's claim | against a flexible benchmark |
+On the fair matched design over 20 seeds:
+
+| contrast | high | low |
 |---|---|---|
-| RF − benchmark, high | +0.020 [0.011, 0.029] | +0.0124 [+0.0045, +0.0208] |
-| RF − benchmark, low | +0.010 [0.005, 0.016] | **+0.0045 [−0.0005, +0.0093]** |
+| RF − Flex Probit | **+0.0120 (20/20 seeds positive)** | +0.0045 (16/20) |
+| XGB − Flex Probit | +0.0061 (20/20) | **+0.0011 (10/20, a coin flip)** |
 
-**Suggested replacement claim.** Something like: tree ensembles beat a linear-index Probit in the
-high-rate regime by about 0.012 AUC, and roughly a third of the raw gap against the paper's Probit is
-attributable to functional form rather than to machine learning. In the low-rate regime the advantage
-is not statistically distinguishable from what a flexible linear index achieves.
+DeLong on the paper's own split agrees: the low-regime edge against a flexible benchmark has p = 0.059
+(flexible Probit) and p = 0.058 (L2 logit).
 
-**Why this is worth doing rather than resisting.** It is a stronger paper. "ML wins because our
-benchmark was too rigid" is the first thing a referee will try, and the answer is now pre-empted with
-a pre-registered design and three flexible benchmarks that agree within 0.0005 AUC.
+**Suggested replacement claim.** In the high-rate regime, tree ensembles beat a flexible linear-index
+benchmark by about 0.012 AUC, consistently across seeds. About a third of the raw gap against the
+paper's Probit reflects functional form rather than machine learning. In the low-rate regime the
+advantage is not distinguishable from what a flexible linear index achieves.
 
-**Table to add.** The phase 1 AUC table and edge table from `ext/RESULTS.md`, plus the CV table that
-chose the spline df, so it is visible that nothing was tuned on test.
+**Why this makes the paper better.** "Your benchmark was too rigid" is the first thing a referee
+tries. It is now pre-empted with a pre-registered design and three flexible benchmarks that agree
+within 0.0005 AUC.
+
+**Add:** the phase 1 AUC and edge tables, plus the CV table that chose the spline df, so it is
+visible nothing was tuned on test.
 
 ---
 
-## 2. The claim to soften: the magnitudes are seed-dependent
+## 2. Must change: the single most serious problem is the lender split
 
-Seed 42 is a favourable split. Of 20 seeds it gives the **worst** high-regime Probit AUC
-(rank 1 / 20) and the second worst low-regime Probit, while RF and XGB sit mid-pack.
+Holding out whole lenders, so no lender appears in both train and test, collapses high-regime
+performance.
+
+| lender split, high regime | AUC |
+|---|---|
+| Probit | **0.6723** |
+| Flexible Probit | **0.6885** |
+| RF | **0.6860** |
+| XGB | **0.6971** |
+| (random split, for reference) | 0.767 to 0.786 |
+
+| lender split edges (lender-clustered bootstrap) | high | low |
+|---|---|---|
+| **RF − Flex Probit** | **−0.0025 [−0.020, +0.019]** | −0.0017 [−0.018, +0.006] |
+| RF − Probit | +0.0137 [−0.001, +0.041] | −0.0004 [−0.012, +0.007] |
+| XGB − Probit | +0.0248 [+0.005, +0.052] | +0.0030 [−0.004, +0.012] |
+
+**Under a lender split Random Forest, the paper's headline model, has no measurable advantage.** Only
+XGBoost keeps one. Lender identity is not a feature, so the mechanism is that lender correlates with
+the observables the models do use (processing method, loan size, state, industry) and with unobserved
+default propensity; a random split lets the model exploit what a given lender's loans look like, and
+that is worthless on new lenders.
+
+**Fair caveat:** the clustered CIs are wide (465 lenders, 357 defaults in the high test), so this is
+"not demonstrable" rather than "demonstrably zero". The honest reading is that the data cannot show
+the advantage surviving on unseen lenders.
+
+**Suggested addition.** A robustness subsection reporting both harder splits, and a sentence in the
+conclusion that the gains are demonstrated for ranking loans within the lender population observed
+in training, and are not established for deployment at new lenders.
+
+---
+
+## 3. Must change: the magnitudes are seed-inflated and the CIs are too narrow
+
+Seed 42 gives the **worst** high-regime Probit AUC of all 20 seeds (rank 1/20) and the second worst
+low-regime Probit, while RF and XGB sit mid-pack. The edge is inflated by the benchmark doing badly,
+not by ML doing well.
 
 | quantity | paper | 20-seed mean | percentile of seed 42 |
 |---|---|---|---|
@@ -76,118 +129,208 @@ Seed 42 is a favourable split. Of 20 seeds it gives the **worst** high-regime Pr
 | XGB − Probit high | +0.0173 | +0.0133 | 90th |
 | RF − Flex Probit high | +0.0124 | +0.0091 | 85th |
 
-**Suggested change.** Report the 20-seed mean and SD next to the seed-42 number, or move to the
-20-seed mean as the headline and keep seed 42 only for exact reproducibility. Either way the paper
-should state that a single 70/30 split overstates the gain by 20 to 30 percent here.
+And the published intervals are too narrow because same-lender loans share underwriting:
 
-**Sentence to add to the methods or robustness section.** Something like: because a single random
-split is itself a draw, we repeat the whole procedure over 20 seeds and report the mean and spread;
-the seed used for the main tables is at the 85th percentile of the edge distribution.
+| contrast | iid CI (the paper's) | lender-clustered CI | width |
+|---|---|---|---|
+| RF − Probit high | [+0.0109, +0.0287] | [+0.0057, +0.0334] | **x1.55** |
+| RF − Probit low | [+0.0046, +0.0155] | [+0.0020, +0.0212] | **x1.76** |
+| RF − Probit high−low | [−0.0004, +0.0207] | [−0.0098, +0.0256] | **x1.67** |
+
+**Suggested change.** Report the 20-seed mean and SD alongside the seed-42 number, and replace the
+published CIs with the lender-clustered ones. Both main high-regime results still exclude zero under
+clustering, so this costs the paper nothing and removes two obvious objections.
 
 **What does not need softening.** RF beats the plain Probit in 20 of 20 seeds in both regimes. The
-ranking of models is stable; only the size of the gap moves.
+ranking of models is stable; only the magnitudes move.
 
 ---
 
-## 3. The claim that is genuinely mixed: RQ2, the regime difference
+## 4. Must change: RQ2 is directional, not established
 
-This one pulls in two directions and the paper has to say so.
+The headline estimate, with matching and the split both varying over 20 seeds:
 
-| design | RF−Probit high−low | notes |
+| design | RF − Probit high−low | positive |
 |---|---|---|
-| paper, seed 42, unmatched | +0.0095 [−0.0004, +0.0207] | CI includes zero |
-| 20 seeds, unmatched | +0.0071 (sd .0046) | 18/20 positive |
-| 20 seeds, unmatched, flexible benchmark | +0.0048 (sd .0051) | **16/20 positive** |
-| seed 42, fair matched, 10 draws | +0.0120 | 10/10 positive |
-| fair matched at 737 events | +0.0048 | 7/10 positive |
+| paper, seed 42, unmatched | +0.0095 [−0.0004, +0.0207] | — |
+| 20 seeds, unmatched | +0.0071 | 18/20 |
+| seed 42, matched, 10 draws | +0.0120 | 10/10 |
+| **20 seeds, matched at 1,129 events** | **+0.0088 to +0.0092** | **17-19/20** |
+| 20 seeds, matched at 737 events | +0.0058 | 14/20 |
 
-Against the paper: the difference is not statistically significant on the paper's own design, and
-against a flexible benchmark a quarter of seeds give the wrong sign.
+**The two biases nearly cancel: the paper's +0.0095 is close to right for the wrong reasons.** Seed
+luck inflated it by about +0.002 and the unmatched design deflated it by about the same.
 
-For the paper: once the two regimes are matched on loans, defaults, base rate and feature set, the
-difference **grows**, and for XGBoost it becomes significant:
+DeLong, analytic, on the paper's own design, gives the cleanest answer:
 
-| contrast, fair matched, matched test | estimate |
+| contrast | high−low | z | **p** |
+|---|---|---|---|
+| RF − Probit | +0.0095 [−0.0009, +0.0198] | 1.80 | **0.073** |
+| RF − Flex Probit | +0.0078 [−0.0014, +0.0170] | 1.67 | **0.096** |
+| XGB − Probit | +0.0074 [−0.0019, +0.0168] | 1.56 | **0.120** |
+
+And it does not survive two robustness checks:
+
+| check | RF − Probit high−low |
 |---|---|
-| XGB − Probit high−low | **+0.0135 [+0.0019, +0.0258]** |
-| XGB − Flex Probit high−low | **+0.0137 [+0.0042, +0.0230]** |
+| time split (events matched) | **−0.0094 [−0.0198, −0.0001]** |
+| 24-month default window | −0.0073 [−0.0245, +0.0083] |
+| time split, XGB − Probit | **−0.0166 [−0.0259, −0.0074]** |
 
-In the paper XGB's high−low is +0.007 [−0.002, +0.017], not significant.
+**Suggested replacement claim.** The ML advantage is concentrated in the high-rate regime, with the
+regime difference positive on average across designs and seeds but not statistically significant
+(p ≈ 0.07), and reversing under a forward-in-time split and under a 24-month default definition. Do
+not claim the regime difference is established.
 
-**An asymmetry the paper never mentions and should.** The paper size-matches the two training sets on
-loans (44,270 each) but not on defaults: 1,129 high against 737 low, and base rates 2.55% against
-1.66%. The high and low design matrices also differ by two columns because of the `fix_high`
-separation fix. So the published high-versus-low comparison is not a clean one.
+**The one place RQ2 is significant is in dollars**, and the paper should use it:
 
-**Suggested replacement claim.** Report the matched-sample result as the primary RQ2 evidence and the
-unmatched one as the raw comparison. State that the regime gap is larger when both regimes are given
-the same number of defaults to learn from, that it is positive in every replicate at the high anchor,
-and that it is significant for XGBoost but not for Random Forest.
+| real terms, 5% decline rate | high | low | high − low |
+|---|---|---|---|
+| RF − Probit, loss avoided per $100M | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
 
-**Table to add.** The phase 1F matching table (what was equalised) and the two-anchor edge table.
-
-**Pending.** `32_fair_seeds.py` runs the fair matched design over the same 20 seeds so the matching
-and the split both vary. That is the number that should actually be quoted for RQ2, and it is not in
-yet. Do not finalise this section until it lands.
+Note the honest shape of that result: RF pays in the high regime and *costs* a little in the low
+regime, where it catches fewer defaults than the Probit (29.15% against 29.78%).
 
 ---
 
-## 4. A finding that helps, and is free: the paper's own tuning handicapped it
+## 5. Must add: the paper's design is not comparable across regimes
 
-The 1-SE rule picks RF `min_samples_leaf` 200 for the low regime, because it is tuned on a sample
-with only 737 defaults. Matched to 1,129 defaults it picks 10, and low-regime RF AUC rises from
-0.7858 to 0.7916.
+Never stated in the paper, and a referee will find it. Training sets are matched on loans (44,270
+each) but not on anything else:
 
-**Sentence to add.** Worth a line in the robustness discussion: hyperparameters selected on an
-event-poor sample understate what the model can do, and the low-regime RF in the main tables is
-conservative for that reason.
+| | high train | low train |
+|---|---|---|
+| loans | 44,270 | 44,270 |
+| **defaults** | **1,129** | **737** |
+| **base rate** | **2.55%** | **1.66%** |
+| **feature columns** | **47** (after `fix_high`) | **49** |
+
+Test precision also differs by a factor of six (18,973/484 against 114,813/1,911).
+
+**Two consequences worth reporting.** First, once matched, **every linear model does better in the
+low regime than the high one** (Probit 0.7839 low against 0.7754 high), so framing the high regime as
+the harder problem is an artifact. Second, the regime gap grows with the number of defaults available
+(+0.0088 at 1,129 events, +0.0058 at 737, same loan counts), which is a statement about when ML helps
+rather than about interest rates.
+
+**Add:** the matching table and the two-anchor result as the primary RQ2 evidence, with the unmatched
+comparison shown as the raw version.
 
 ---
 
-## 5. Reproducibility caveats to tighten
+## 6. Must add: lead with PR-AUC, not AUC
 
-The current caveat says XGBoost can differ in the third decimal across machines. True but
-understated, and one part is wrong.
+Cheapest win in the whole project. After Platt calibration fit on training folds only:
+
+| high regime | Probit | Flex Probit | RF | XGB |
+|---|---|---|---|---|
+| AUC | 0.7669 | 0.7741 | 0.7864 | 0.7842 |
+| **PR-AUC** | 0.0799 | 0.0846 | **0.1013** | 0.0875 |
+| Brier | 0.02417 | 0.02411 | **0.02395** | 0.02404 |
+| log loss | 0.1071 | 0.1063 | **0.1047** | 0.1052 |
+
+**RF's PR-AUC advantage over the flexible Probit is 0.1013 against 0.0846, a 20% relative
+improvement, where the AUC advantage is 1.6% relative.** For a 2.5% base rate PR-AUC is the more
+decision-relevant summary and it makes the ML case considerably stronger.
+
+**Also add a sentence on calibration.** Raw RF and XGB predict about 37% default against a 2.55%
+actual (Brier 0.173 against the Probit's 0.024), because of the class weighting. Platt scaling fixes
+it completely and leaves AUC unchanged, after which the ML models are best on every metric. Prefer
+Platt to isotonic, which costs PR-AUC.
+
+---
+
+## 7. Must add: two limitations the data forces
+
+**There is no second high-rate episode.** `InitialInterestRate` is 100% missing for approvals 2004 to
+2007 and 89.1% missing in 2008; `FixedorVariableInterestInd` is ~98.6% missing in that era. Applying
+the paper's filters to 2004-2008 cuts 383,442 loans to 5,553, and every candidate 2004-06 window
+leaves zero usable loans. Since `rate` is the second most important feature in every model, the
+2004-06 tightening cycle cannot be studied with this specification at all.
+
+**Suggested sentence.** The high-rate evidence rests on a single episode (Mar 2022 to Jun 2023)
+because the SBA FOIA files do not report an initial interest rate before 2008.
+
+**The low regime is not one thing.** Per-year RF − Probit inside the low regime swings from −0.0301
+(2012) to +0.0397 (2015), a range of 0.07 AUC. The aggregate +0.010 is an average over very
+heterogeneous years.
+
+**This reframes the 2010-15 robustness check.** It is not independent confirmation; it is a different
+average over the same heterogeneous regime, which is why it produces a significant high−low difference
+where the main spec does not. Report the per-year table instead and treat the heterogeneity as a
+finding. Note also that the CARES-era contamination story does not hold up as stated: 2020 has a
+large positive edge (+0.0344) but 2021 is slightly negative (−0.0047), and the largest edge is 2015.
+
+---
+
+## 8. Should tighten: reproducibility
 
 | what | reality |
 |---|---|
+| Probit and RF | bit-identical across machines; AMEs differ at 1e-14 |
+| XGB tuned test AUC | reproduced exactly (0.784 / 0.786) |
 | XGB CV grid | 44 of 48 cells differ, max 0.0037 |
-| XGB tuned test AUC | reproduced exactly here (0.784 / 0.786) |
 | XGB grouped SHAP shares | up to 1.7 pp, ranks up to 2 places |
-| Probit and RF | bit-identical, AMEs differ only at 1e-14 |
 
-**Two things to fix.**
+**Two fixes.**
 
-1. The reproduction of the tuned XGB AUC is partly luck of the 1-SE margin: the CV grid does not
-   reproduce, but the rule still lands on depth 2 / 200 trees. Do not present XGB as stable because
-   the final number matched.
-2. `logs/steps_05_to_16.log` in the repo records tuned XGB **0.785 / 0.785** with edges +0.018 /
-   +0.009, not the 0.784 / 0.786 the paper quotes. That archived log is from a different machine than
-   the published figures. Either regenerate it or label it, so the replication package is internally
-   consistent.
+1. The XGB reproduction is partly luck of the 1-SE margin: the CV grid does not reproduce, but the
+   rule still lands on depth 2 / 200 trees. Do not present XGB as stable because the final number
+   matched.
+2. `logs/steps_05_to_16.log` records tuned XGB **0.785 / 0.785** with edges +0.018 / +0.009, not the
+   0.784 / 0.786 the paper quotes. That archived log is from a different machine than the published
+   figures. Regenerate or label it so the replication package is internally consistent.
 
-**Add to the caveat.** That XGB-based SHAP rankings are not stable across platforms to better than
-about 2 pp, so any claim resting on the exact ordering of mid-table SHAP shares should be hedged. The
-region result does not depend on this: RF's `division` share is 8.8% high against 2.5% low and is
-bit-identical.
+**Extend the caveat** to say XGB-based SHAP rankings are not stable across platforms to better than
+about 2 pp, so claims resting on the exact ordering of mid-table SHAP shares should be hedged. The
+region result is safe: RF's `division` share is 8.8% high against 2.5% low and is bit-identical.
 
 ---
 
-## 6. A limitation the paper should state outright
+## 9. Free win: the paper's own tuning handicapped its low-regime RF
 
-**There is no second high-rate episode available in this data.** `InitialInterestRate` is 100%
-missing for approvals 2004 to 2007 and 89.1% missing in 2008, becoming usable only from 2009. Since
-`rate` is the second most important feature in every model, the 2004-06 hiking cycle cannot be
-modelled with the paper's specification at all.
+The 1-SE rule picks RF `min_samples_leaf` 200 for the low regime because it is tuned on a sample with
+only 737 defaults. Matched to 1,129 defaults it picks 10, and low-regime RF AUC rises from 0.7858 to
+0.7916.
 
-**Sentence to add to limitations.** Something like: the high-rate evidence rests on a single episode
-(Mar 2022 to Jun 2023) because the SBA FOIA files do not report an initial interest rate before 2008,
-so the 2004-06 tightening cycle cannot be studied with this specification.
-
-`31_episode2_model.py` compares the two episodes on the feature set that exists in both, without
-`rate`. Those results are reported against no-rate baselines only and are never comparable to the
-paper's headline numbers.
+**Suggested sentence** for the robustness discussion: hyperparameters selected on an event-poor
+sample understate what the model can do, so the low-regime Random Forest in the main tables is
+conservative.
 
 ---
 
-*Sections for phases 3-alt, 4, 5 and the rest of 7 are added as those results land.*
+## 10. Strengthened: the `term` leakage drop now has evidence
+
+| regime | AUC of `term` alone | mean term, non-default | mean term, default |
+|---|---|---|---|
+| high | **0.8244** | 140.8 months | 89.2 months |
+| low | 0.7315 | 124.5 months | 70.7 months |
+
+**`term` alone scores 0.8244 in the high regime, higher than every full 47-feature model.** A field
+fixed at origination cannot legitimately out-predict the whole model. Cite this number.
+
+No other field behaves that way: leave-one-feature-out costs at most 0.0155 AUC, and `business_age`
+and `franchise` very slightly help RF when removed. The field-by-field audit over all 42 FOIA columns
+is in `ext/output/phase7_leak_field_audit.csv`; the only other field flagged revisable is
+`SoldSecMrktInd`, which the paper already does not use.
+
+**Add:** a short appendix table of the field audit. It closes off the "why only `term`?" question.
+
+---
+
+## Tables and figures to add, in priority order
+
+1. Flexible-benchmark AUC and edge table (phase 1) — addresses the biggest threat.
+2. Lender-split and time-split robustness table (phase 4) — the most serious caveat.
+3. Fair-matching table and the 20-seed matched headline (phase 1F x 2) — the defensible RQ2 evidence.
+4. PR-AUC and calibration table (phase 5) — makes the ML case stronger.
+5. DeLong p-values and lender-clustered CIs (phase 7c, 7d, 7g) — proper inference.
+6. Per-year low-regime AUC table (phase 7e) — reframes the robustness spec.
+7. Field-audit appendix and the `term` demonstration (phase 7b).
+8. Real-dollar table (phase 5c) — the one significant RQ2 result.
+9. 20-seed spread table (phase 2) — honest magnitudes.
+
+---
+
+*Updated as results land. Phase 3-alt (the no-rate episode comparison) is still running; its section
+will be added when it finishes. Nothing above depends on it.*
