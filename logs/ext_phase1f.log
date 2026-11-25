@@ -1,0 +1,31 @@
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+common specification: 47 columns, identical in both regimes
+  high train pool  44,270 / 1,129 def | test pool  18,973 /   484 def
+  low  train pool 267,896 / 4,460 def | test pool 114,813 / 1,911 def
+
+matched train: 43,000 loans per regime; defaults {'F-high': 1129, 'F-low': 737} | matched test: 18,973 / 484
+
+======================================================================
+DESIGN F-high: 43,000 loans / 1,129 defaults per regime
+  tuning F-high/high on replicate 0 (43,000 loans, 1,129 def, rate 2.6256%)
+    spline df CV: df3=0.7842 df4=0.7846 df5=0.7844 df6=0.7853 -> 6
+    L2 C -> 31.62
+    RF leaf -> 10
+    XGB -> {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}
+  tuning F-high/low on replicate 0 (43,000 loans, 1,129 def, rate 2.6256%)
+    spline df CV: df3=0.7853 df4=0.7869 df5=0.7861 df6=0.7853 -> 4
+    L2 C -> 3.162
+    RF leaf -> 10
+    XGB -> {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}
+  rep 0 done
+  rep 1 done
+  rep 2 done

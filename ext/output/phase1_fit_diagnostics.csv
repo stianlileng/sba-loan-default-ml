@@ -1,0 +1,7 @@
+converged,max_abs_coef,n_params,pseudo_r2,n_aliased_dropped,refit_after_alias_drop,regime,model,spline_df
+True,169.51050571186576,72,0.1293407756888798,0,False,high,B1_flex_probit,6
+True,378.5156410453637,72,0.12821660785700728,0,False,high,B2_flex_logit,6
+True,4.555926268029976,44,0.12008489661145194,0,False,high,B0_probit,6
+True,23.037972298163037,63,0.1364997317924499,0,False,low,B1_flex_probit,3
+True,43.50266596491612,63,0.13612058445249653,0,False,low,B2_flex_logit,3
+True,1.3357124755496388,50,0.12745185963436134,0,False,low,B0_probit,3

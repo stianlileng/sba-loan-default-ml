@@ -6,3 +6,6 @@ sba7a_clean.csv
 __pycache__/
 desktop.ini
 *.zip
+
+# FRED downloads (regenerable, not ours to redistribute)
+data_ext/

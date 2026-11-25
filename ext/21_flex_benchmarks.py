@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from scipy.linalg import qr
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
 from sklearn.preprocessing import SplineTransformer, StandardScaler
@@ -114,18 +115,63 @@ def drop_degenerate(Xtr):
     return [c for c in Xtr.columns if Xtr[c].nunique() > 1]
 
 
+def drop_aliased(Xtr, keep, tol=1e-7):
+    """Drop columns that are (near) linear combinations of the others.
+
+    The spline interaction blocks are badly conditioned: B_rate * variable_rate
+    equals B_rate on the 85 percent of loans that are variable-rate, so that
+    block is nearly a copy of the main effect. Unpenalised MLE then returns
+    enormous offsetting coefficients even though the fitted index is fine.
+
+    Pivoted QR on the standardised design picks a maximal well-conditioned
+    subset. Dropping the rest does not change the column space, so the fitted
+    values and every AUC are unchanged; only the coefficients become readable.
+    """
+    A = Xtr[keep].astype(float).to_numpy()
+    A = np.column_stack([np.ones(len(A)), A])
+    sd = A.std(axis=0)
+    sd[sd == 0] = 1.0
+    As = (A - A.mean(axis=0)) / sd
+    As[:, 0] = 1.0
+    _, R, piv = qr(As, mode="economic", pivoting=True)
+    d = np.abs(np.diag(R))
+    rank = int((d > tol * d[0]).sum()) if d[0] > 0 else 1
+    sel = sorted(piv[:rank])
+    kept = [keep[i - 1] for i in sel if i > 0]
+    return kept, len(keep) - len(kept)
+
+
 def fit_probit(Xtr, ytr, Xte, kind="probit"):
-    """statsmodels Probit/Logit. Returns (test prob, diagnostics dict)."""
-    keep = drop_degenerate(Xtr)
-    A = sm.add_constant(Xtr[keep].astype(float))
+    """statsmodels Probit/Logit. Returns (test prob, diagnostics dict).
+
+    Follows the PREREG failure handling: fit, and if the result is unstable
+    (non-convergent or max|coef| > 20) drop aliased columns and refit once.
+    """
     Model = sm.Probit if kind == "probit" else sm.Logit
-    res = Model(ytr, A).fit(disp=0, maxiter=200)
-    p = res.predict(sm.add_constant(Xte[keep].astype(float), has_constant="add"))
+    keep = drop_degenerate(Xtr)
+
+    def _fit(cols):
+        A = sm.add_constant(Xtr[cols].astype(float))
+        res = Model(ytr, A).fit(disp=0, maxiter=200)
+        p = res.predict(sm.add_constant(Xte[cols].astype(float), has_constant="add"))
+        return res, np.asarray(p, dtype=float)
+
+    res, p = _fit(keep)
+    n_aliased, refit = 0, False
+    unstable = (not res.mle_retvals["converged"]) or float(np.abs(res.params).max()) > 20
+    if unstable:
+        keep2, n_aliased = drop_aliased(Xtr, keep)
+        if n_aliased > 0:
+            res, p = _fit(keep2)
+            keep, refit = keep2, True
+
     diag = {"converged": bool(res.mle_retvals["converged"]),
             "max_abs_coef": float(np.abs(res.params).max()),
             "n_params": int(len(res.params)),
-            "pseudo_r2": float(res.prsquared)}
-    return np.asarray(p, dtype=float), diag
+            "pseudo_r2": float(res.prsquared),
+            "n_aliased_dropped": int(n_aliased),
+            "refit_after_alias_drop": bool(refit)}
+    return p, diag
 
 
 def cv_auc_statsmodels(X, y, kind, flex_df=None, seed=42):

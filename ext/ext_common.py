@@ -260,3 +260,52 @@ def tuned_params():
     xgb_par = {k: dict(max_depth=v["depth"], learning_rate=v["lr"], n_estimators=v["trees"])
                for k, v in tp["xgb"].items()}
     return rf_leaf, xgb_par
+
+
+# ---------- fair matched sampling (PREREG addendum 2) ----------
+HIGH_FIX_COLS = ["processing_Working Capital CAPLine", "business_age_unanswered"]
+
+
+def common_spec(X):
+    """One feature specification for both regimes.
+
+    The paper applies fix_high only to the high regime, so high runs 47 columns
+    and low runs 49. For a fair high-versus-low comparison both regimes must be
+    the same specification, so the same merge/drop is applied to whichever
+    regime still has those columns.
+    """
+    X = X.copy()
+    if HIGH_FIX_COLS[0] in X.columns:
+        X["processing_other"] = X["processing_other"] + X[HIGH_FIX_COLS[0]]
+        X = X.drop(columns=[HIGH_FIX_COLS[0]])
+    if HIGH_FIX_COLS[1] in X.columns:
+        X = X.drop(columns=[HIGH_FIX_COLS[1]])
+    return X
+
+
+def matched_draw(y_pool, n_loans, n_defaults, seed):
+    """Row positions for a draw with exactly n_loans rows and n_defaults events.
+
+    Sampling is without replacement inside each class, so the draw has the
+    requested loan count, event count and therefore base rate. Used to make the
+    two regimes' train (and test) sets identical in size and in event count.
+    """
+    y = np.asarray(y_pool)
+    pos1 = np.flatnonzero(y == 1)
+    pos0 = np.flatnonzero(y == 0)
+    n0 = n_loans - n_defaults
+    if len(pos1) < n_defaults:
+        raise ValueError(f"pool has {len(pos1)} defaults, need {n_defaults}")
+    if len(pos0) < n0:
+        raise ValueError(f"pool has {len(pos0)} non-defaults, need {n0}")
+    rng = np.random.default_rng(seed)
+    take1 = rng.choice(pos1, size=n_defaults, replace=False)
+    take0 = rng.choice(pos0, size=n0, replace=False)
+    out = np.concatenate([take1, take0])
+    out.sort()
+    return out
+
+
+def matched_subset(X, y, n_loans, n_defaults, seed):
+    pos = matched_draw(y, n_loans, n_defaults, seed)
+    return X.iloc[pos], y.iloc[pos]

@@ -39,33 +39,33 @@ low: train (44270, 49) (737 def) | test (114813, 49) (1911 def)
   low: best df 3 | 1-SE df 3 (cutoff 0.7825)
 
 --- CV for L2 penalty C (train only) ---
-  high C=0.0001: CV AUC 0.7489
-  high C=0.0003162: CV AUC 0.7610
-  high C=0.001: CV AUC 0.7731
-  high C=0.003162: CV AUC 0.7794
-  high C=0.01: CV AUC 0.7815
-  high C=0.03162: CV AUC 0.7823
-  high C=0.1: CV AUC 0.7833
+  high C=0.0001: CV AUC 0.7537
+  high C=0.0003162: CV AUC 0.7647
+  high C=0.001: CV AUC 0.7747
+  high C=0.003162: CV AUC 0.7798
+  high C=0.01: CV AUC 0.7818
+  high C=0.03162: CV AUC 0.7827
+  high C=0.1: CV AUC 0.7832
   high C=0.3162: CV AUC 0.7835
   high C=1: CV AUC 0.7833
-  high C=3.162: CV AUC 0.7832
-  high C=10: CV AUC 0.7828
-  high C=31.62: CV AUC 0.7830
-  high C=100: CV AUC 0.7830
-  low C=0.0001: CV AUC 0.7746
-  low C=0.0003162: CV AUC 0.7803
+  high C=3.162: CV AUC 0.7831
+  high C=10: CV AUC 0.7831
+  high C=31.62: CV AUC 0.7832
+  high C=100: CV AUC 0.7833
+  low C=0.0001: CV AUC 0.7734
+  low C=0.0003162: CV AUC 0.7797
   low C=0.001: CV AUC 0.7857
-  low C=0.003162: CV AUC 0.7875
-  low C=0.01: CV AUC 0.7879
-  low C=0.03162: CV AUC 0.7887
-  low C=0.1: CV AUC 0.7890
-  low C=0.3162: CV AUC 0.7886
-  low C=1: CV AUC 0.7885
-  low C=3.162: CV AUC 0.7886
-  low C=10: CV AUC 0.7885
-  low C=31.62: CV AUC 0.7885
-  low C=100: CV AUC 0.7885
-  picked C: {'high': '0.3162', 'low': '0.1'}
+  low C=0.003162: CV AUC 0.7880
+  low C=0.01: CV AUC 0.7888
+  low C=0.03162: CV AUC 0.7890
+  low C=0.1: CV AUC 0.7889
+  low C=0.3162: CV AUC 0.7890
+  low C=1: CV AUC 0.7890
+  low C=3.162: CV AUC 0.7883
+  low C=10: CV AUC 0.7883
+  low C=31.62: CV AUC 0.7883
+  low C=100: CV AUC 0.7883
+  picked C: {'high': '0.3162', 'low': '0.03162'}
 
 --- CV AUC per benchmark (train only) ---
   high B0_probit        CV AUC 0.7798
@@ -79,15 +79,36 @@ low: train (44270, 49) (737 def) | test (114813, 49) (1911 def)
   best linear index by train CV: {'high': 'B1_flex_probit', 'low': 'B3_l2_logit'}
 
 --- final fits, test scored once ---
-  high B1_flex_probit   conv=True max|coef|=191.61 k=72  <-- FLAG
-  high B2_flex_logit    conv=True max|coef|=423.39 k=72  <-- FLAG
+  high B1_flex_probit   conv=True max|coef|=169.51 k=72  <-- FLAG
+  high B2_flex_logit    conv=True max|coef|=378.52 k=72  <-- FLAG
   high B0_probit        conv=True max|coef|=4.56 k=44
-  high B0 vs paper probit: max pred diff 1.11e-07
-Traceback (most recent call last):
-  File "C:\Users\stian\OneDrive\School\Fall 2026\Econ 675\CapstoneData_rerun_2026-11-24\ext\21_flex_benchmarks.py", line 327, in <module>
-    main()
-    ~~~~^^
-  File "C:\Users\stian\OneDrive\School\Fall 2026\Econ 675\CapstoneData_rerun_2026-11-24\ext\21_flex_benchmarks.py", line 244, in main
-    assert dd < 1e-8, "recomputed base Probit does not match the paper's"
-           ^^^^^^^^^
-AssertionError: recomputed base Probit does not match the paper's
+  high B0 vs paper probit: max pred diff 1.11e-07 | AUC 0.766884 vs 0.766884
+  low B1_flex_probit   conv=True max|coef|=23.04 k=63  <-- FLAG
+  low B2_flex_logit    conv=True max|coef|=43.50 k=63  <-- FLAG
+  low B0_probit        conv=True max|coef|=1.34 k=50
+  low B0 vs paper probit: max pred diff 2.03e-08 | AUC 0.775782 vs 0.775782
+
+--- test AUC ---
+regime            high     low
+model                         
+B0_probit       0.7669  0.7758
+B1_flex_probit  0.7741  0.7813
+B2_flex_logit   0.7740  0.7819
+B3_l2_logit     0.7737  0.7816
+rf              0.7864  0.7858
+xgb             0.7842  0.7857
+
+--- paired bootstrap (B=1000, seed 42, paper's draw order) ---
+  CHECK RF-Probit high +0.0195 [+0.0109, +0.0287] (paper: +0.020 [+0.011, +0.029])
+
+--- edges (ML minus benchmark) ---
+  RF   - B0_probit        high +0.0195 [+0.0109, +0.0287]  low +0.0101 [+0.0046, +0.0155]  high-low +0.0095 [-0.0004, +0.0207]
+  RF   - B1_flex_probit   high +0.0124 [+0.0045, +0.0208]  low +0.0045 [-0.0005, +0.0093]  high-low +0.0078 [-0.0014, +0.0180]
+  RF   - B2_flex_logit    high +0.0124 [+0.0046, +0.0209]  low +0.0040 [-0.0008, +0.0086]  high-low +0.0084 [-0.0008, +0.0182]
+  RF   - B3_l2_logit      high +0.0127 [+0.0049, +0.0210]  low +0.0042 [-0.0004, +0.0085]  high-low +0.0084 [-0.0008, +0.0182]
+  XGB  - B0_probit        high +0.0173 [+0.0095, +0.0255]  low +0.0099 [+0.0048, +0.0150]  high-low +0.0074 [-0.0016, +0.0175]
+  XGB  - B1_flex_probit   high +0.0101 [+0.0045, +0.0162]  low +0.0044 [-0.0001, +0.0083]  high-low +0.0058 [-0.0013, +0.0133]
+  XGB  - B2_flex_logit    high +0.0102 [+0.0046, +0.0163]  low +0.0038 [-0.0005, +0.0075]  high-low +0.0064 [-0.0008, +0.0139]
+  XGB  - B3_l2_logit      high +0.0105 [+0.0051, +0.0162]  low +0.0041 [-0.0000, +0.0080]  high-low +0.0064 [-0.0006, +0.0139]
+
+wrote ext/output/phase1_*.csv, phase1_picks.json, phase1_preds.pkl
