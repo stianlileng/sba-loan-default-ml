@@ -1,0 +1,48 @@
+column,binary,action,reason,prev_ep2004,prev_ep2022,prev_low
+log_loan_amt,False,keep,,10.96936,12.12369,11.80517
+guar_share,False,keep,,0.6056,0.655,0.67452
+jobs,False,keep,,6.84419,10.20879,10.66754
+corporation,True,keep,,0.72671,0.93819,0.8693
+collateral,True,DROP,prevalence gap 66.8pp > 25pp,0.10844,0.77612,0.73483
+revolver,True,keep,,0.35605,0.29254,0.28391
+franchise,True,FLAG,"ratio 2.67 (kept, flagged)",0.05075,0.13569,0.08637
+business_age_startup,True,FLAG,"ratio 4.93 (kept, flagged)",0.03481,0.17168,0.14564
+business_age_unanswered,True,FLAG,"ratio 115.21 (kept, flagged)",0.04872,0.00042,0.06292
+business_age_young,True,keep,,0.22615,0.2071,0.11716
+industry_23,True,keep,,0.10128,0.13071,0.10169
+industry_31,True,keep,,0.01518,0.02,0.02011
+industry_32,True,keep,,0.02139,0.01326,0.02009
+industry_33,True,keep,,0.04255,0.02911,0.04258
+industry_42,True,keep,,0.0603,0.0449,0.05422
+industry_44,True,FLAG,"ratio 2.13 (kept, flagged)",0.13248,0.06217,0.1039
+industry_45,True,keep,,0.05464,0.06021,0.03977
+industry_48,True,keep,,0.03462,0.06422,0.04661
+industry_51,True,FLAG,"ratio 2.04 (kept, flagged)",0.0189,0.00929,0.01236
+industry_52,True,keep,,0.01641,0.01763,0.01724
+industry_53,True,keep,,0.02152,0.02667,0.02292
+industry_54,True,keep,,0.0972,0.08691,0.10025
+industry_56,True,keep,,0.05713,0.05567,0.04656
+industry_61,True,keep,,0.01142,0.01481,0.01298
+industry_62,True,keep,,0.06662,0.08792,0.09773
+industry_71,True,keep,,0.02044,0.03347,0.02506
+industry_72,True,keep,,0.11287,0.13112,0.12314
+industry_81,True,keep,,0.10262,0.0915,0.0872
+industry_other,True,keep,,0.0066,0.00926,0.00837
+division_East South Central,True,keep,,0.03236,0.03143,0.03703
+division_Middle Atlantic,True,keep,,0.16067,0.13701,0.11158
+division_Mountain,True,keep,,0.08979,0.08629,0.09916
+division_New England,True,keep,,0.07412,0.05572,0.07077
+division_Pacific,True,keep,,0.16652,0.14938,0.17049
+division_South Atlantic,True,keep,,0.1459,0.17866,0.13382
+division_West North Central,True,keep,,0.06958,0.07066,0.08659
+division_West South Central,True,keep,,0.0963,0.09418,0.10028
+division_other,True,keep,,0.0131,0.00896,0.00976
+processing_Community Advantage Initiative,True,DROP,constant in an episode,0.0,0.01533,0.00672
+processing_Community Express,True,DROP,constant in an episode,0.06755,0.0,0.0208
+processing_Low Documentation Program,True,DROP,constant in an episode,0.03995,0.0,0.0
+processing_Patriot Express Loans,True,DROP,constant in an episode,0.0,0.0,0.01855
+processing_Preferred Lenders Program,True,DROP,prevalence gap 31.3pp > 25pp,0.17505,0.48801,0.31584
+processing_Rural Loan Initiative,True,DROP,constant in an episode,0.0,0.0,0.00891
+processing_SBA Express Program,True,keep,,0.63856,0.42661,0.46247
+processing_Small Loan Advantage Initiative,True,DROP,constant in an episode,0.0,0.0,0.05274
+processing_other,True,FLAG,"ratio 2.03 (kept, flagged)",0.01716,0.00847,0.02627

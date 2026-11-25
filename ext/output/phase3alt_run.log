@@ -1,0 +1,25 @@
+--- building the no-rate feature set (rate and variable_rate dropped) ---
+  ep2004   168,182 loans  10,150 defaults  rate 6.035%  2004-07-01 to 2006-06-30
+  ep2022    63,857 loans   1,615 defaults  rate 2.529%  2022-03-01 to 2023-06-30
+  low      385,101 loans   6,379 defaults  rate 1.656%  2009-01-02 to 2021-12-31
+  feature screen: 8 dropped, 6 flagged, 39 kept
+    DROP collateral                   prevalence gap 66.8pp > 25pp               ep2004=0.1084 ep2022=0.7761 low=0.7348
+    DROP processing_Community Advantage Initiative constant in an episode                     ep2004=0.0000 ep2022=0.0153 low=0.0067
+    DROP processing_Community Express constant in an episode                     ep2004=0.0675 ep2022=0.0000 low=0.0208
+    DROP processing_Low Documentation Program constant in an episode                     ep2004=0.0399 ep2022=0.0000 low=0.0000
+    DROP processing_Patriot Express Loans constant in an episode                     ep2004=0.0000 ep2022=0.0000 low=0.0186
+    DROP processing_Preferred Lenders Program prevalence gap 31.3pp > 25pp               ep2004=0.1751 ep2022=0.4880 low=0.3158
+    DROP processing_Rural Loan Initiative constant in an episode                     ep2004=0.0000 ep2022=0.0000 low=0.0089
+    DROP processing_Small Loan Advantage Initiative constant in an episode                     ep2004=0.0000 ep2022=0.0000 low=0.0527
+    FLAG franchise                    ratio 2.67 (kept, flagged)                 ep2004=0.0508 ep2022=0.1357 low=0.0864
+    FLAG business_age_startup         ratio 4.93 (kept, flagged)                 ep2004=0.0348 ep2022=0.1717 low=0.1456
+    FLAG business_age_unanswered      ratio 115.21 (kept, flagged)               ep2004=0.0487 ep2022=0.0004 low=0.0629
+    FLAG industry_44                  ratio 2.13 (kept, flagged)                 ep2004=0.1325 ep2022=0.0622 low=0.1039
+    FLAG industry_51                  ratio 2.04 (kept, flagged)                 ep2004=0.0189 ep2022=0.0093 low=0.0124
+    FLAG processing_other             ratio 2.03 (kept, flagged)                 ep2004=0.0172 ep2022=0.0085 low=0.0263
+  final no-rate design: 39 columns
+  matched train ep2004    44,699 loans / 1,130 defaults (rate 2.528%)
+  matched train ep2022    44,699 loans / 1,130 defaults (rate 2.528%)
+  matched train low       44,699 loans / 1,130 defaults (rate 2.528%)
+
+--- tuning per group, CV on training data only ---

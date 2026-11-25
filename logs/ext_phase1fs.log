@@ -20,3 +20,123 @@ hyperparameters held at the fair-design retuned picks:
   seed 3 done (F-high 1129 def, F-low 716 def)
   seed 4 done (F-high 1129 def, F-low 716 def)
   seed 5 done (F-high 1129 def, F-low 716 def)
+  seed 6 done (F-high 1129 def, F-low 716 def)
+  seed 7 done (F-high 1129 def, F-low 716 def)
+  seed 8 done (F-high 1129 def, F-low 716 def)
+  seed 9 done (F-high 1129 def, F-low 716 def)
+  seed 10 done (F-high 1129 def, F-low 716 def)
+  seed 11 done (F-high 1129 def, F-low 716 def)
+  seed 12 done (F-high 1129 def, F-low 716 def)
+  seed 13 done (F-high 1129 def, F-low 716 def)
+  seed 14 done (F-high 1129 def, F-low 716 def)
+  seed 15 done (F-high 1129 def, F-low 716 def)
+  seed 16 done (F-high 1129 def, F-low 716 def)
+  seed 17 done (F-high 1129 def, F-low 716 def)
+  seed 18 done (F-high 1129 def, F-low 716 def)
+  seed 19 done (F-high 1129 def, F-low 716 def)
+
+======================================================================================
+EDGES: fair matched design over 20 split seeds
+
+F-high / full test
+  RF  -probit       high      mean +0.0187  sd 0.0046  min +0.0113  max +0.0260  20/20 > 0
+  RF  -probit       low       mean +0.0095  sd 0.0034  min +0.0030  max +0.0145  20/20 > 0
+  RF  -probit       high-low  mean +0.0092  sd 0.0051  min -0.0022  max +0.0160  19/20 > 0
+  RF  -flex_probit  high      mean +0.0120  sd 0.0044  min +0.0014  max +0.0184  20/20 > 0
+  RF  -flex_probit  low       mean +0.0046  sd 0.0027  min +0.0009  max +0.0089  20/20 > 0
+  RF  -flex_probit  high-low  mean +0.0074  sd 0.0051  min -0.0027  max +0.0165  19/20 > 0
+  XGB -probit       high      mean +0.0128  sd 0.0035  min +0.0083  max +0.0205  20/20 > 0
+  XGB -probit       low       mean +0.0060  sd 0.0032  min -0.0008  max +0.0112  19/20 > 0
+  XGB -probit       high-low  mean +0.0069  sd 0.0043  min -0.0001  max +0.0159  19/20 > 0
+  XGB -flex_probit  high      mean +0.0061  sd 0.0031  min +0.0002  max +0.0126  20/20 > 0
+  XGB -flex_probit  low       mean +0.0011  sd 0.0027  min -0.0031  max +0.0066  12/20 > 0
+  XGB -flex_probit  high-low  mean +0.0051  sd 0.0037  min +0.0001  max +0.0126  20/20 > 0
+
+F-high / matched test
+  RF  -probit       high      mean +0.0187  sd 0.0046  min +0.0113  max +0.0260  20/20 > 0
+  RF  -probit       low       mean +0.0099  sd 0.0067  min -0.0037  max +0.0251  19/20 > 0
+  RF  -probit       high-low  mean +0.0088  sd 0.0071  min -0.0040  max +0.0198  17/20 > 0
+  RF  -flex_probit  high      mean +0.0120  sd 0.0044  min +0.0014  max +0.0184  20/20 > 0
+  RF  -flex_probit  low       mean +0.0045  sd 0.0052  min -0.0042  max +0.0152  16/20 > 0
+  RF  -flex_probit  high-low  mean +0.0075  sd 0.0065  min -0.0039  max +0.0163  16/20 > 0
+  XGB -probit       high      mean +0.0128  sd 0.0035  min +0.0083  max +0.0205  20/20 > 0
+  XGB -probit       low       mean +0.0065  sd 0.0057  min -0.0022  max +0.0209  16/20 > 0
+  XGB -probit       high-low  mean +0.0064  sd 0.0058  min -0.0024  max +0.0173  18/20 > 0
+  XGB -flex_probit  high      mean +0.0061  sd 0.0031  min +0.0002  max +0.0126  20/20 > 0
+  XGB -flex_probit  low       mean +0.0011  sd 0.0038  min -0.0045  max +0.0080  10/20 > 0
+  XGB -flex_probit  high-low  mean +0.0050  sd 0.0050  min -0.0049  max +0.0134  15/20 > 0
+
+F-low / full test
+  RF  -probit       high      mean +0.0161  sd 0.0060  min +0.0055  max +0.0255  20/20 > 0
+  RF  -probit       low       mean +0.0105  sd 0.0027  min +0.0053  max +0.0156  20/20 > 0
+  RF  -probit       high-low  mean +0.0055  sd 0.0060  min -0.0057  max +0.0170  16/20 > 0
+  RF  -flex_probit  high      mean +0.0119  sd 0.0062  min +0.0002  max +0.0202  20/20 > 0
+  RF  -flex_probit  low       mean +0.0064  sd 0.0025  min +0.0027  max +0.0121  20/20 > 0
+  RF  -flex_probit  high-low  mean +0.0055  sd 0.0059  min -0.0064  max +0.0175  16/20 > 0
+  XGB -probit       high      mean +0.0119  sd 0.0033  min +0.0060  max +0.0192  20/20 > 0
+  XGB -probit       low       mean +0.0076  sd 0.0038  min +0.0003  max +0.0144  20/20 > 0
+  XGB -probit       high-low  mean +0.0043  sd 0.0051  min -0.0059  max +0.0181  17/20 > 0
+  XGB -flex_probit  high      mean +0.0077  sd 0.0041  min +0.0014  max +0.0164  20/20 > 0
+  XGB -flex_probit  low       mean +0.0034  sd 0.0030  min -0.0022  max +0.0092  18/20 > 0
+  XGB -flex_probit  high-low  mean +0.0043  sd 0.0054  min -0.0027  max +0.0186  15/20 > 0
+
+F-low / matched test
+  RF  -probit       high      mean +0.0161  sd 0.0060  min +0.0055  max +0.0255  20/20 > 0
+  RF  -probit       low       mean +0.0103  sd 0.0062  min -0.0010  max +0.0235  19/20 > 0
+  RF  -probit       high-low  mean +0.0058  sd 0.0081  min -0.0055  max +0.0223  14/20 > 0
+  RF  -flex_probit  high      mean +0.0119  sd 0.0062  min +0.0002  max +0.0202  20/20 > 0
+  RF  -flex_probit  low       mean +0.0056  sd 0.0047  min -0.0030  max +0.0180  19/20 > 0
+  RF  -flex_probit  high-low  mean +0.0063  sd 0.0068  min -0.0031  max +0.0232  15/20 > 0
+  XGB -probit       high      mean +0.0119  sd 0.0033  min +0.0060  max +0.0192  20/20 > 0
+  XGB -probit       low       mean +0.0078  sd 0.0074  min -0.0029  max +0.0234  18/20 > 0
+  XGB -probit       high-low  mean +0.0041  sd 0.0078  min -0.0148  max +0.0181  14/20 > 0
+  XGB -flex_probit  high      mean +0.0077  sd 0.0041  min +0.0014  max +0.0164  20/20 > 0
+  XGB -flex_probit  low       mean +0.0030  sd 0.0056  min -0.0050  max +0.0178  14/20 > 0
+  XGB -flex_probit  high-low  mean +0.0047  sd 0.0069  min -0.0107  max +0.0214  15/20 > 0
+
+======================================================================================
+mean AUC
+                                     mean     std     min     max
+design test    regime model                                      
+F-high full    high   flex_probit  0.7821  0.0064  0.7713  0.7931
+                      probit       0.7754  0.0058  0.7668  0.7861
+                      rf           0.7941  0.0071  0.7798  0.8080
+                      xgb          0.7882  0.0070  0.7766  0.8026
+               low    flex_probit  0.7888  0.0042  0.7823  0.7990
+                      probit       0.7839  0.0047  0.7752  0.7932
+                      rf           0.7933  0.0045  0.7851  0.8030
+                      xgb          0.7898  0.0036  0.7834  0.7961
+       matched high   flex_probit  0.7821  0.0064  0.7713  0.7931
+                      probit       0.7754  0.0058  0.7668  0.7861
+                      rf           0.7941  0.0071  0.7798  0.8080
+                      xgb          0.7882  0.0070  0.7766  0.8026
+               low    flex_probit  0.7889  0.0100  0.7732  0.8103
+                      probit       0.7835  0.0118  0.7625  0.8085
+                      rf           0.7934  0.0101  0.7727  0.8129
+                      xgb          0.7900  0.0101  0.7729  0.8071
+F-low  full    high   flex_probit  0.7765  0.0074  0.7616  0.7874
+                      probit       0.7724  0.0064  0.7636  0.7836
+                      rf           0.7884  0.0085  0.7709  0.8019
+                      xgb          0.7842  0.0074  0.7703  0.7992
+               low    flex_probit  0.7851  0.0050  0.7733  0.7957
+                      probit       0.7810  0.0051  0.7691  0.7891
+                      rf           0.7915  0.0045  0.7799  0.7983
+                      xgb          0.7885  0.0041  0.7809  0.7949
+       matched high   flex_probit  0.7765  0.0074  0.7616  0.7874
+                      probit       0.7724  0.0064  0.7636  0.7836
+                      rf           0.7884  0.0085  0.7709  0.8019
+                      xgb          0.7842  0.0074  0.7703  0.7992
+               low    flex_probit  0.7857  0.0087  0.7702  0.8034
+                      probit       0.7809  0.0107  0.7673  0.8036
+                      rf           0.7912  0.0082  0.7794  0.8091
+                      xgb          0.7887  0.0087  0.7750  0.8041
+
+======================================================================================
+side by side, RF-Probit high-low
+  paper, seed 42, unmatched                 +0.0095 [-0.0004, +0.0207]
+  phase 2, 20 seeds, unmatched              mean +0.0071  (18/20 > 0)
+  phase 1F, seed 42, matched, 10 draws      +0.0120  (10/10 > 0)
+  this script, 20 seeds, F-high  matched   mean +0.0088  (17/20 > 0)
+  this script, 20 seeds, F-low   matched   mean +0.0058  (14/20 > 0)
+
+wrote ext/output/phase1fs_*

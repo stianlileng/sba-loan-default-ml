@@ -716,3 +716,75 @@ models are picking up in the high regime shows up mostly in the later defaults.
 |---|---|---|---|---|
 | high test defaults | 12 | 170 | 484 | 35.1% |
 | low test defaults | 54 | 728 | 1,911 | 38.1% |
+
+---
+
+## Phase 1F x 2: the headline estimate, with matching and the split both varying
+
+Phase 2 varied the split and the edge shrank. Phase 1F matched the samples and the edge grew, but it
+sat on the paper's single seed-42 split. Neither is quotable. This runs the fair matched design over
+the same 20 seeds, so both sources of randomness move at once. **This is the number to use.**
+
+### The reconciliation
+
+RF minus Probit, high minus low:
+
+| design | estimate | directionally positive |
+|---|---|---|
+| paper, seed 42, unmatched | +0.0095 [−0.0004, +0.0207] | — |
+| 20 seeds, unmatched (phase 2) | +0.0071 | 18/20 |
+| seed 42, matched, 10 draws (phase 1F) | +0.0120 | 10/10 |
+| **20 seeds, matched at 1,129 events, full test** | **+0.0092** | **19/20** |
+| **20 seeds, matched at 1,129 events, matched test** | **+0.0088** | **17/20** |
+| 20 seeds, matched at 737 events, matched test | +0.0058 | 14/20 |
+
+**The two biases very nearly cancel.** Seed-42 luck inflated the paper's number by about +0.002, and
+the unmatched design deflated it by about the same. The paper's +0.0095 turns out to be close to
+right, for the wrong reasons. That is worth saying out loud rather than leaving the impression that
+the original number was simply correct.
+
+### Mean AUC over 20 seeds, fair matched design at 1,129 events
+
+| model | high | low |
+|---|---|---|
+| Probit | 0.7754 (sd .0058) | 0.7839 (sd .0047) |
+| Flexible Probit | 0.7821 (sd .0064) | 0.7888 (sd .0042) |
+| RF | **0.7941** (sd .0071) | 0.7933 (sd .0045) |
+| XGB | 0.7882 (sd .0070) | 0.7898 (sd .0036) |
+
+Note that once the low regime is given the same number of defaults, **every linear model does better
+in the low regime than the high one**, and RF is the only model where high edges ahead. The paper's
+framing of the high regime as the harder problem is an artifact of the unmatched design.
+
+### Edges, 20 seeds, matched at 1,129 events, matched test sets
+
+| contrast | high | low | high − low |
+|---|---|---|---|
+| RF − Probit | **+0.0187** (sd .0046, **20/20**) | +0.0099 (sd .0067, 19/20) | +0.0088 (sd .0071, 17/20) |
+| RF − Flex Probit | **+0.0120** (sd .0044, **20/20**) | +0.0045 (sd .0052, 16/20) | +0.0075 (sd .0065, 16/20) |
+| XGB − Probit | +0.0128 (sd .0035, **20/20**) | +0.0065 (sd .0057, 16/20) | +0.0064 (sd .0058, 18/20) |
+| XGB − Flex Probit | +0.0061 (sd .0031, **20/20**) | **+0.0011** (sd .0038, **10/20**) | +0.0050 (sd .0050, 15/20) |
+
+### Reading it
+
+**RQ1 in the high regime is the solid result of this whole project.** RF beats the flexible Probit by
+**+0.0120 on average with all 20 of 20 seeds positive**, and beats the plain Probit by +0.0187,
+again 20/20. XGB is smaller but equally consistent (+0.0061, 20/20). This holds with the samples
+matched on loans, defaults, base rate and features, with hyperparameters retuned on the matched
+samples, and across 20 independent splits. Nothing found in these extensions threatens it except the
+lender split (phase 4).
+
+**RQ1 in the low regime does not hold.** RF − Flex Probit low is +0.0045 with 16/20 positive, and
+**XGB − Flex Probit low is +0.0011 with exactly 10 of 20 seeds positive**, which is a coin flip. On
+the fair design, with a flexible benchmark, machine learning buys nothing in the low-rate regime.
+
+**RQ2 is directional but not establishable.** The high−low difference is positive on average under
+both anchors (+0.0088 and +0.0058) and positive in 14 to 19 of 20 seeds depending on specification,
+but it is never close to unanimous and the DeLong p-value on the paper's design is 0.073. The
+defensible claim is that the ML advantage is concentrated in the high-rate regime, not that the
+regime difference itself is statistically established.
+
+**The F-high versus F-low gap is itself a finding.** Matching at 1,129 events gives +0.0088 and
+matching at 737 gives +0.0058, with the same loan counts. The regime gap grows with the number of
+defaults available to learn from, which is a statement about when ML helps rather than about
+interest rates.
