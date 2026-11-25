@@ -57,6 +57,8 @@ STEPS = [
      "Phase 3-alt cross-group edge differences (reads phase3alt_edges.csv)"),
     ("35_prauc_ci.py", "ext_phase5e",
      "Phase 5e: bootstrap CIs for the PR-AUC gaps (reads phase1_preds.pkl)"),
+    ("36_validation_redo.py", "ext_phase4r",
+     "Phase 4R: the pre-registered retune, plus a stratified repeated lender split"),
 ]
 
 PREREQS = ["sba7a_clean.csv", "model_data.pkl", "optionB_results.pkl",

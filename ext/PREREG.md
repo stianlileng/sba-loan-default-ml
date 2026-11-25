@@ -880,3 +880,26 @@ emphasised negative result.
   make the comparison uninterpretable.
 - It will not touch the time split's single boundary-day overlap (`train_to` equals `test_from`),
   which the audit flagged as a nitpick. It affects one day of approvals, split by row order.
+
+## Deviation note 3, 2026-11-25: addendum 6 Part B uses folds as well as seeds
+
+Amended before phase 4R ran, on a setup check rather than on any result.
+
+Addendum 6 specified "10 draws, seeds 42 and 1 through 9", each taking the first fold of
+`StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=seed)`. Checking the draws before
+launching showed that scheme is nearly degenerate: the 10 test sets have a mean pairwise Jaccard
+overlap of **0.674**, where two genuinely independent one-third samples would give about 0.20. The
+splitter assigns lenders greedily to balance the outcome, and with a few large lenders dominating,
+`shuffle` barely moves the partition. The across-draw SD from such draws would understate the real
+variability, which would have made decision rule D3, "was one draw enough?", answer the wrong
+question in a reassuring direction.
+
+Replacement, fixed now: **12 draws, as all three folds of each of four seeds (42, 1, 2, 3)**. The
+three folds within a seed are disjoint test sets by construction, which restores the spread: mean
+pairwise Jaccard **0.209**, min 0.000, against the 0.20 reference. Stratification is unaffected and
+excellent (worst train-minus-test default rate gap across all 12 draws: 0.005 pp, against 1.52 pp for
+the `GroupShuffleSplit` used in phase 4). Lender disjointness is asserted on every draw as before.
+
+Decision rules D1 to D4 are unchanged except that "10 draws" becomes "12 draws" and D1's threshold
+scales with it: the original reading survives if the mean edge is below +0.005 and fewer than 10 of
+12 draws are positive (the same 8-of-10 proportion, rounded up).
