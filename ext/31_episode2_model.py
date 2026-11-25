@@ -85,8 +85,12 @@ class NoRateFlex:
     def _raw(self, X):
         Bl = self.st.transform(X[["log_loan_amt"]].astype(float).to_numpy())
         parts = [X.drop(columns=["log_loan_amt"])]
-        gen = {"s_lla": Bl,
-               "i_llaxcoll": Bl * X[["collateral"]].to_numpy(dtype=float)}
+        gen = {"s_lla": Bl}
+        # collateral is dropped by the prevalence screen in the episode
+        # comparison (11% in 2004-06 vs 78% in 2022-23), so the interaction
+        # only exists when the column survived
+        if "collateral" in X.columns:
+            gen["i_llaxcoll"] = Bl * X[["collateral"]].to_numpy(dtype=float)
         for tag, M in gen.items():
             parts.append(pd.DataFrame(M, index=X.index,
                                       columns=[f"{tag}_{i}" for i in range(self.df)]))
@@ -165,20 +169,54 @@ def build():
     return X, y, info
 
 
-def drop_degenerate_everywhere(X, info, groups, log):
-    """Drop any column that is constant inside any episode, from all episodes."""
-    bad = set()
-    for g in groups:
-        m = (info["group"] == g).values
-        for c in X.columns:
-            if X.loc[m, c].nunique() <= 1:
+def drop_degenerate_everywhere(X, info, groups, log, episodes=("ep2004", "ep2022"),
+                               pp_limit=0.25, ratio_flag=2.0):
+    """Screen columns for cross-episode comparability (PREREG addendum 4).
+
+    Three rules, applied symmetrically to every group:
+      1. constant inside any episode            -> drop
+      2. binary prevalence differs by > 25 pp
+         between the two episodes                -> drop (reporting change,
+                                                   not an economic difference)
+      3. prevalence ratio > 2 without breaching
+         rule 2                                  -> keep, but report it
+    """
+    masks = {g: (info["group"] == g).values for g in groups}
+    bad, flagged, rows = set(), [], []
+
+    for c in X.columns:
+        prev = {g: float(X.loc[masks[g], c].mean()) for g in groups}
+        nun = {g: int(X.loc[masks[g], c].nunique()) for g in groups}
+        is_binary = set(np.unique(X[c])) <= {0, 1}
+        reason = ""
+        if any(v <= 1 for v in nun.values()):
+            bad.add(c)
+            reason = "constant in an episode"
+        elif is_binary:
+            a, b_ = prev[episodes[0]], prev[episodes[1]]
+            if abs(a - b_) > pp_limit:
                 bad.add(c)
-    if bad:
-        log(f"  dropping {len(bad)} columns degenerate in at least one group:")
-        for c in sorted(bad):
-            shares = {g: round(float(X.loc[(info['group'] == g).values, c].mean()), 5)
-                      for g in groups}
-            log(f"    {c}: group means {shares}")
+                reason = f"prevalence gap {100 * abs(a - b_):.1f}pp > {100 * pp_limit:.0f}pp"
+            else:
+                hi, lo = max(a, b_), min(a, b_)
+                if lo > 0 and hi / lo > ratio_flag:
+                    flagged.append(c)
+                    reason = f"ratio {hi / lo:.2f} (kept, flagged)"
+        rows.append({"column": c, "binary": is_binary, "action":
+                     "DROP" if c in bad else ("FLAG" if c in flagged else "keep"),
+                     "reason": reason, **{f"prev_{g}": round(prev[g], 5) for g in groups}})
+
+    pd.DataFrame(rows).to_csv(OUT / "phase3alt_feature_screen.csv", index=False)
+    log(f"  feature screen: {len(bad)} dropped, {len(flagged)} flagged, "
+        f"{X.shape[1] - len(bad)} kept")
+    for c in sorted(bad):
+        r = [x for x in rows if x["column"] == c][0]
+        log(f"    DROP {c:28s} {r['reason']:42s} "
+            + " ".join(f"{g}={r[f'prev_{g}']:.4f}" for g in groups))
+    for c in flagged:
+        r = [x for x in rows if x["column"] == c][0]
+        log(f"    FLAG {c:28s} {r['reason']:42s} "
+            + " ".join(f"{g}={r[f'prev_{g}']:.4f}" for g in groups))
     return X.drop(columns=sorted(bad))
 
 

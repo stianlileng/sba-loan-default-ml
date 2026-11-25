@@ -1,0 +1,5 @@
+split,regime,train_loans,test_loans,train_defaults,test_defaults,train_from,train_to,test_from,test_to,train_lenders,test_lenders,test_loan_share
+time,high,44270,18973,1042,571,2022-03-01,2023-02-15,2023-02-15,2023-06-30,,,
+time,low,267896,114813,5050,1321,2009-01-02,2015-05-11,2015-05-11,2021-12-31,,,
+lender,high,40591,22652,1256,357,,,,,1083.0,465.0,0.3582
+lender,low,249184,133525,4619,1752,,,,,2156.0,924.0,0.3489

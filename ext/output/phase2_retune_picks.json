@@ -1,0 +1,56 @@
+{
+  "seed42/high": {
+    "rf_leaf": 50,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "n_estimators": 200
+    },
+    "spline_df": 6
+  },
+  "seed42/low": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    },
+    "spline_df": 3
+  },
+  "seed1/high": {
+    "rf_leaf": 50,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "n_estimators": 200
+    },
+    "spline_df": 6
+  },
+  "seed1/low": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    },
+    "spline_df": 4
+  },
+  "seed2/high": {
+    "rf_leaf": 50,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "n_estimators": 200
+    },
+    "spline_df": 6
+  },
+  "seed2/low": {
+    "rf_leaf": 200,
+    "xgb": {
+      "max_depth": 2,
+      "learning_rate": 0.03,
+      "n_estimators": 200
+    },
+    "spline_df": 4
+  }
+}

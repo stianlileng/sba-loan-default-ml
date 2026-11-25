@@ -1,0 +1,101 @@
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+
+======================================================================
+regime high: train 44,270/1,129 def | test 18,973/484 def (rate 2.5510%)
+  probit       raw      AUC 0.7669 Brier 0.02419 logloss 0.1073 PR-AUC 0.0799 meanpred 2.554%
+               platt    AUC 0.7669 Brier 0.02417 logloss 0.1071 PR-AUC 0.0799 meanpred 2.556%
+               isotonic AUC 0.7661 Brier 0.02419 logloss 0.1076 PR-AUC 0.0734 meanpred 2.554%
+  flex_probit  raw      AUC 0.7741 Brier 0.02414 logloss 0.1065 PR-AUC 0.0846 meanpred 2.556%
+               platt    AUC 0.7741 Brier 0.02411 logloss 0.1063 PR-AUC 0.0846 meanpred 2.555%
+               isotonic AUC 0.7729 Brier 0.02415 logloss 0.1068 PR-AUC 0.0767 meanpred 2.559%
+  l2_logit     raw      AUC 0.7737 Brier 0.02415 logloss 0.1065 PR-AUC 0.0847 meanpred 2.560%
+               platt    AUC 0.7737 Brier 0.02412 logloss 0.1063 PR-AUC 0.0847 meanpred 2.551%
+               isotonic AUC 0.7726 Brier 0.02417 logloss 0.1068 PR-AUC 0.0766 meanpred 2.558%
+  rf           raw      AUC 0.7864 Brier 0.17316 logloss 0.5153 PR-AUC 0.1013 meanpred 36.739%
+               platt    AUC 0.7864 Brier 0.02395 logloss 0.1047 PR-AUC 0.1013 meanpred 2.538%
+               isotonic AUC 0.7843 Brier 0.02395 logloss 0.1061 PR-AUC 0.0932 meanpred 2.539%
+  xgb          raw      AUC 0.7842 Brier 0.18235 logloss 0.5315 PR-AUC 0.0875 meanpred 36.263%
+               platt    AUC 0.7842 Brier 0.02404 logloss 0.1052 PR-AUC 0.0875 meanpred 2.558%
+               isotonic AUC 0.7846 Brier 0.02404 logloss 0.1053 PR-AUC 0.0837 meanpred 2.557%
+
+======================================================================
+regime low: train 44,270/737 def | test 114,813/1,911 def (rate 1.6644%)
+  probit       raw      AUC 0.7758 Brier 0.01586 logloss 0.0753 PR-AUC 0.0732 meanpred 1.652%
+               platt    AUC 0.7758 Brier 0.01586 logloss 0.0752 PR-AUC 0.0732 meanpred 1.656%
+               isotonic AUC 0.7745 Brier 0.01584 logloss 0.0752 PR-AUC 0.0713 meanpred 1.652%
+  flex_probit  raw      AUC 0.7813 Brier 0.01585 logloss 0.0749 PR-AUC 0.0745 meanpred 1.653%
+               platt    AUC 0.7813 Brier 0.01584 logloss 0.0748 PR-AUC 0.0745 meanpred 1.652%
+               isotonic AUC 0.7805 Brier 0.01587 logloss 0.0749 PR-AUC 0.0719 meanpred 1.650%
+  l2_logit     raw      AUC 0.7816 Brier 0.01585 logloss 0.0748 PR-AUC 0.0745 meanpred 1.647%
+               platt    AUC 0.7816 Brier 0.01584 logloss 0.0748 PR-AUC 0.0745 meanpred 1.646%
+               isotonic AUC 0.7807 Brier 0.01585 logloss 0.0750 PR-AUC 0.0721 meanpred 1.642%
+  rf           raw      AUC 0.7858 Brier 0.17955 logloss 0.5367 PR-AUC 0.0814 meanpred 38.517%
+               platt    AUC 0.7858 Brier 0.01580 logloss 0.0744 PR-AUC 0.0814 meanpred 1.676%
+               isotonic AUC 0.7849 Brier 0.01596 logloss 0.0770 PR-AUC 0.0761 meanpred 1.703%
+  xgb          raw      AUC 0.7857 Brier 0.18391 logloss 0.5380 PR-AUC 0.0782 meanpred 37.539%
+               platt    AUC 0.7857 Brier 0.01580 logloss 0.0744 PR-AUC 0.0782 meanpred 1.660%
+               isotonic AUC 0.7844 Brier 0.01579 logloss 0.0744 PR-AUC 0.0752 meanpred 1.663%
+
+======================================================================
+SUMMARY: Brier (lower better)
+regime          high                        low                  
+calibration isotonic    platt      raw isotonic    platt      raw
+model                                                            
+flex_probit  0.02415  0.02411  0.02414  0.01587  0.01584  0.01585
+l2_logit     0.02417  0.02412  0.02415  0.01585  0.01584  0.01585
+probit       0.02419  0.02417  0.02419  0.01584  0.01586  0.01586
+rf           0.02395  0.02395  0.17316  0.01596  0.01580  0.17955
+xgb          0.02404  0.02404  0.18235  0.01579  0.01580  0.18391
+
+SUMMARY: log loss (lower better)
+regime          high                      low                
+calibration isotonic   platt     raw isotonic   platt     raw
+model                                                        
+flex_probit   0.1068  0.1063  0.1065   0.0749  0.0748  0.0749
+l2_logit      0.1068  0.1063  0.1065   0.0750  0.0748  0.0748
+probit        0.1076  0.1071  0.1073   0.0752  0.0752  0.0753
+rf            0.1061  0.1047  0.5153   0.0770  0.0744  0.5367
+xgb           0.1053  0.1052  0.5315   0.0744  0.0744  0.5380
+
+SUMMARY: PR-AUC (higher better)
+regime          high                      low                
+calibration isotonic   platt     raw isotonic   platt     raw
+model                                                        
+flex_probit   0.0767  0.0846  0.0846   0.0719  0.0745  0.0745
+l2_logit      0.0766  0.0847  0.0847   0.0721  0.0745  0.0745
+probit        0.0734  0.0799  0.0799   0.0713  0.0732  0.0732
+rf            0.0932  0.1013  0.1013   0.0761  0.0814  0.0814
+xgb           0.0837  0.0875  0.0875   0.0752  0.0782  0.0782
+
+SUMMARY: AUC (Platt is monotone so it should not move; isotonic may)
+regime          high                      low                
+calibration isotonic   platt     raw isotonic   platt     raw
+model                                                        
+flex_probit   0.7729  0.7741  0.7741   0.7805  0.7813  0.7813
+l2_logit      0.7726  0.7737  0.7737   0.7807  0.7816  0.7816
+probit        0.7661  0.7669  0.7669   0.7745  0.7758  0.7758
+rf            0.7843  0.7864  0.7864   0.7849  0.7858  0.7858
+xgb           0.7846  0.7842  0.7842   0.7844  0.7857  0.7857
+
+SUMMARY: mean predicted probability
+regime          high                      low                
+calibration isotonic   platt     raw isotonic   platt     raw
+model                                                        
+flex_probit   0.0256  0.0256  0.0256   0.0165  0.0165  0.0165
+l2_logit      0.0256  0.0255  0.0256   0.0164  0.0165  0.0165
+probit        0.0255  0.0256  0.0255   0.0165  0.0166  0.0165
+rf            0.0254  0.0254  0.3674   0.0170  0.0168  0.3852
+xgb           0.0256  0.0256  0.3626   0.0166  0.0166  0.3754
+
+Platt AUC invariance: OK
+
+wrote ext/output/phase5_metrics.csv, phase5_calibration_curves.csv

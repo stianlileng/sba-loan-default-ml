@@ -569,3 +569,57 @@ The 48-month default window is also infeasible for the high regime: approvals ru
 the data is as of 2026-06-30, so only loans approved by Jun 2022 have a full 48 months. Phase 7f
 therefore runs 12, 24 and 36 month windows, and states the 48-month restriction with counts instead
 of quietly using a shorter window.
+
+---
+
+# Addendum 4, 2026-11-24: a prevalence screen for the episode comparison
+
+Written before phase 3-alt ran. The phase 3a diagnostics turned up a second reporting gap beyond the
+missing interest rate.
+
+## The finding
+
+All the no-rate features are populated for 2004-06, so phase 3-alt is viable: the Jul 2004 to Jun
+2006 window leaves 168,182 loans and 10,150 defaults (6.04%) after the no-rate filters, against
+63,857 loans and 1,615 defaults (2.53%) for the paper's 2022-23 window.
+
+But two binary features have wildly different prevalence across the episodes:
+
+| feature | ep2004 | ep2022 | paper's low regime |
+|---|---|---|---|
+| `collateral` = Y | **10.85%** | **77.61%** | 73.48% |
+| `franchise` present | 5.07% | 13.57% | 8.63% |
+| `revolver` = Y | 35.62% | 29.25% | 28.39% |
+
+`collateral` at 11% against 78% is not an economic difference. `CollateralInd` was evidently not
+collected or not reported the same way before about 2009, and the paper's own low regime sits at 73%,
+right next to 2022-23. Leaving it in would make the episode comparison a comparison of reporting
+practice.
+
+`FixedorVariableInterestInd` is the same story and worse: it is ~98.6% missing for 2004-08 (the
+paper's filters cut 383,442 loans to 5,553 on that step alone). It is already excluded, since
+`variable_rate` was dropped with `rate`.
+
+## The rule, fixed now
+
+For the episode comparison only:
+
+1. Report the prevalence of every binary feature in every episode. No exceptions, no quiet drops.
+2. **Drop any binary feature whose prevalence differs by more than 25 percentage points between the
+   two episodes**, from both episodes symmetrically, on the grounds that such a gap indicates a
+   change in reporting definition rather than in the underlying loans.
+3. Flag but keep any feature whose prevalence ratio exceeds 2 without breaching the 25-point rule,
+   and report it so a reader can judge.
+4. Keep the existing rule that any feature constant inside an episode is dropped from all episodes.
+
+On the numbers above this drops `collateral` (67-point gap) and flags `franchise` (8.5 points, ratio
+2.7) without dropping it.
+
+Consequence: with `collateral` gone, the flexible benchmark's `B_lla x collateral` interaction has
+nothing to interact with, so for the episode comparison the flexible Probit uses the spline basis on
+`log_loan_amt` alone. Stated here so it is not mistaken for the same specification used elsewhere.
+
+## Interpretation, unchanged
+
+No-rate, no-collateral results are compared only against no-rate, no-collateral benchmarks on the
+same episode. They are never set against the paper's headline numbers, which have both features.

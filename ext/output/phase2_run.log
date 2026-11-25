@@ -62,3 +62,17 @@ RETUNE CHECK on seeds [42, 1, 2]
     seed42/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
     seed42/low: rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 3
     seed1/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+    seed1/low: rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 4
+    seed2/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+    seed2/low: rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 4
+
+retune picks vs the paper's
+  paper: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}, 'low': {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}} | spline_df {'high': 6, 'low': 3}
+  seed42/high    rf_leaf  50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+  seed42/low     rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 3
+  seed1/high     rf_leaf  50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+  seed1/low      rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 4
+  seed2/high     rf_leaf  50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+  seed2/low      rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 4
+
+wrote ext/output/phase2_*

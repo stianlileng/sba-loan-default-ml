@@ -1,0 +1,160 @@
+--- loading raw FOIA (subset of columns) ---
+  loading FOIA_7a_FY2000_FY2009_asof_260630.csv ...
+  loading FOIA_7a_FY2010_FY2019_asof_260630.csv ...
+  loading FOIA_7a_FY2020_Present_asof_260630.csv ...
+rows after dropping cancelled/committed: 1,404,175
+
+--- rate coverage, defaults and window by approval year ---
+ approval_year  loans  rate_missing_pct  rate_p1  rate_p25  rate_p50  rate_p75  rate_p99  share_below_3_25_pct  unknown_ratetype_pct  variable_pct  full_window_pct  defaults  default_rate_pct
+          2004  75097            100.00      NaN       NaN       NaN       NaN       NaN                  0.00                100.00          0.00            100.0      3007              4.00
+          2005  82518            100.00      NaN       NaN       NaN       NaN       NaN                  0.00                100.00          0.00            100.0      4597              5.57
+          2006  88945            100.00      NaN       NaN       NaN       NaN       NaN                  0.00                100.00          0.00            100.0      7973              8.96
+          2007  85873            100.00      NaN       NaN       NaN       NaN       NaN                  0.00                100.00          0.00            100.0     12685             14.77
+          2008  51009             89.11   4.2500     6.250      7.00   8.00000     11.00                  0.03                 89.11          9.52            100.0      5294             10.38
+          2009  39194              4.20   3.7548     5.750      6.00   7.25000      9.75                  0.23                  4.19         84.35            100.0      1653              4.22
+          2010  45584              0.00   3.7783     5.750      6.00   7.25000      9.75                  0.22                  0.00         83.23            100.0       852              1.87
+          2011  38564              0.00   4.0000     5.500      6.00   7.15000      9.75                  0.09                  0.00         79.34            100.0       591              1.53
+          2012  39324              0.00   3.9900     5.400      6.00   6.75000      9.75                  0.19                  0.00         78.07            100.0       527              1.34
+          2013  40069              0.00   3.7500     5.250      5.93   6.50000      9.75                  0.30                  0.00         77.33            100.0       509              1.27
+          2014  49074              0.00   3.1973     5.250      5.76   6.45000      9.75                  1.01                  0.00         74.83            100.0       693              1.41
+          2015  56102              0.00   3.4900     5.250      5.95   6.69375      9.75                  0.65                  0.00         77.45            100.0       964              1.72
+          2016  56175              0.00   3.6674     5.250      6.00   6.55000     10.00                  0.60                  0.00         77.70            100.0      1157              2.06
+          2017  58013              0.00   4.2500     5.750      6.50   7.20000     10.75                  0.31                  0.00         77.19            100.0      1082              1.87
+          2018  51404              0.00   4.6500     6.500      7.25   8.00000     11.50                  0.53                  0.00         78.70            100.0       825              1.60
+          2019  44521              0.00   4.5000     6.750      7.50   8.25000     12.00                  0.48                  0.00         78.87            100.0       634              1.42
+          2020  33685              0.00   3.0800     5.200      5.75   6.50000     10.88                  1.15                  0.00         75.86            100.0       251              0.75
+          2021  45345              0.00   2.2500     4.750      5.49   6.00000      9.75                  1.59                  0.00         80.80            100.0       388              0.86
+          2022  45458              0.00   2.9900     5.750      6.75   8.25000     12.75                  1.54                  0.00         84.33            100.0       978              2.15
+          2023  51235              0.00   6.1134     9.595     10.50  11.50000     15.00                  0.01                  0.00         84.77             47.6      1333              2.60
+          2024  63317              0.00   6.4500    10.000     11.00  11.50000     15.00                  0.02                  0.00         86.01              0.0       432              0.68
+
+--- monthly, 2003 to 2008 (first and last 12 shown) ---
+                loans  rate_missing_pct  rate_med  variable_pct  defaults  default_rate_pct
+approval_month                                                                             
+2003-01          4470            100.00       NaN           0.0       107              2.39
+2003-02          3921            100.00       NaN           0.0        88              2.24
+2003-03          5154            100.00       NaN           0.0       130              2.52
+2003-04          5415            100.00       NaN           0.0       138              2.55
+2003-05          5480            100.00       NaN           0.0       172              3.14
+2003-06          5377            100.00       NaN           0.0       163              3.03
+2003-07          5424            100.00       NaN           0.0       203              3.74
+2003-08          5259            100.00       NaN           0.0       198              3.76
+2003-09          6537            100.00       NaN           0.0       242              3.70
+2003-10          5733            100.00       NaN           0.0       243              4.24
+2003-11          5087            100.00       NaN           0.0       207              4.07
+2003-12          5900            100.00       NaN           0.0       216              3.66
+2008-01          5732            100.00       NaN           0.0       869             15.16
+2008-02          5632            100.00       NaN           0.0       743             13.19
+2008-03          5586            100.00       NaN           0.0       695             12.44
+2008-04          5647            100.00       NaN           0.0       588             10.41
+2008-05          4750            100.00       NaN           0.0       500             10.53
+2008-06          4368            100.00       NaN           0.0       408              9.34
+2008-07          4264            100.00       NaN           0.0       402              9.43
+2008-08          3417            100.00       NaN           0.0       316              9.25
+2008-09          3646            100.00       NaN           0.0       270              7.41
+2008-10          2913             29.97      7.25          59.9       179              6.14
+2008-11          2394             28.86      6.75          62.1       138              5.76
+2008-12          2660             31.95      6.75          61.1       186              6.99
+
+--- share of BusinessAge labels AGE_MAP does not cover ---
+               loans  unmapped_pct
+approval_year                     
+2004           75097          1.42
+2005           82518          5.06
+2006           88945          6.53
+2007           85873          7.21
+2008           51009          6.37
+2009           39194          9.94
+2010           45584          8.59
+2011           38564          8.17
+2012           39324          5.94
+2013           40069          5.75
+2014           49074          6.37
+2015           56102          6.79
+2016           56175          7.42
+2017           58013          7.23
+2018           51404         18.53
+2019           44521         18.67
+2020           33685          5.01
+2021           45345          0.05
+2022           45458          0.05
+2023           51235          0.10
+2024           63317          0.22
+
+--- BusinessAge labels present 2004 to 2008 ---
+                                 label  loans_2004_2008  in_AGE_MAP
+  Less than 4 years old but at least 3           144533        True
+             Existing, 5 or more years            87088        True
+             New, Less than 1 Year old            82676        True
+                            Unanswered            20439       False
+  Less than 3 years old but at least 2            19415        True
+Startup, Loan Funds will Open Business            18011        True
+  Less than 5 years old but at least 4            11223        True
+                                   NaN               53       False
+     Existing or more than 2 years old                4        True
+
+--- processingmethod by era (counts) ---
+era                                        ep2_2004_2008  paper_low_2009_2015  paper_low_2020_2021  paper_high_2022_2023
+processingmethod                                                                                                        
+SBA Express Program                               240179               149013                29979                 40439
+Preferred Lenders Program                          72020                81502                40602                 48416
+Community Express                                  30586                 8018                    0                     0
+7a General                                         21592                27563                 6507                  5827
+Low Documentation Program                          10241                    0                    0                     0
+Patriot Express Loans                               2462                 7211                    0                     0
+International Trade Loans                           2074                  602                  210                   263
+Certified Lenders Program                           1226                 1979                    0                     0
+Gulf Opportunity Pilot Loan Program                  917                 1938                    0                     0
+Export Express                                       599                 1184                   55                    55
+Preferred Lenders with EWCP                          359                  357                  135                    74
+7a with EWCP                                         317                  619                   89                    27
+Rural Loan Initiative                                316                 3436                    0                     0
+Contract CAPLine                                     221                  294                   84                    39
+Builders CAPLine                                     111                  117                   15                    38
+Seasonal CAPLine                                     110                  106                   48                    28
+Export Import Harmonization  (EXIM)                   49                    9                    0                     0
+Small Asset Base Line of Credit (CAPLine)             46                   45                    0                     0
+Certified Lenders Program with EWCP                   11                    0                    0                     0
+Working Capital CAPLine                                6                 1807                  341                   284
+
+--- program by era (counts) ---
+era      ep2_2004_2008  paper_low_2009_2015  paper_low_2020_2021  paper_high_2022_2023
+program                                                                               
+7A              383442               307911                79030                 96693
+
+--- loanstatus by era (counts) ---
+era         ep2_2004_2008  paper_low_2009_2015  paper_low_2020_2021  paper_high_2022_2023
+loanstatus                                                                               
+PIF                269535               273656                37644                 18361
+CHGOFF             111301                23201                 2540                  3354
+EXEMPT               2606                11054                38846                 74978
+
+--- lender id coverage by era ---
+                       loans  fdic_pct  name_pct  neither_pct
+era                                                          
+ep2_2004_2008         383442     91.36     100.0          0.0
+paper_low_2009_2015   307911     91.87     100.0          0.0
+paper_low_2020_2021    79030     91.38     100.0          0.0
+paper_high_2022_2023   96693     90.53     100.0          0.0
+  paper_low_2009_2015: 2,860 distinct lenders over 307,911 loans
+  paper_low_2020_2021: 1,783 distinct lenders over 79,030 loans
+  paper_high_2022_2023: 1,716 distinct lenders over 96,693 loans
+
+--- what the paper's filters leave in 2004 to 2008 ---
+                                       step  loans  defaults  default_rate_pct
+approved 2004-2008, not cancelled/committed 383442     33556              8.75
+                drop unknown fixed/variable   5553       423              7.62
+              drop missing numeric features   5553       423              7.62
+                  drop rate<3.25 or term<=0   5535       419              7.57
+
+--- candidate windows, after the paper's filters ---
+          window  loans  defaults  default_rate_pct  median_rate  variable_pct  full_window_pct
+2004-07..2006-06      0         0               NaN          NaN           NaN              NaN
+2005-01..2006-12      0         0               NaN          NaN           NaN              NaN
+2005-07..2007-06      0         0               NaN          NaN           NaN              NaN
+2006-01..2007-06      0         0               NaN          NaN           NaN              NaN
+2004-07..2007-08      0         0               NaN          NaN           NaN              NaN
+
+(for reference, paper high window Mar 2022 to Jun 2023 has 63,858 loans and the model sample keeps 44,270 train + 18,973 test)
+
+wrote ext/output/phase3_diag_*.csv

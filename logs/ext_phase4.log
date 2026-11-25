@@ -1,0 +1,72 @@
+--- rebuild and verify against frozen split ---
+  rebuild check train index     OK
+  rebuild check test index      OK
+  rebuild check train columns   OK
+  rebuild check test columns    OK
+  rebuild check train values    OK
+  rebuild check test values     OK
+  rebuild check y train         OK
+  rebuild check y test          OK
+  rebuild check regime train    OK
+frozen hyperparameters: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200}, 'low': {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200}} | spline_df {'high': 6, 'low': 3}
+
+lender ids: 3,162 distinct | UNKNOWN on 0 loans (0.000%)
+  high regime: 63,243 loans, 1,613 defaults
+  low  regime: 382,709 loans, 6,371 defaults
+
+==============================================================================
+SPLIT: time
+  high train 2022-03-01 to 2023-02-15 (44,270 loans, 1,042 def) | test 2023-02-15 to 2023-06-30 (18,973 loans, 571 def)
+  low  train 2009-01-02 to 2015-05-11 (267,896 loans, 5,050 def) | test 2015-05-11 to 2021-12-31 (114,813 loans, 1,321 def)
+
+  matching = loans
+    high train 44,270 loans / 1,042 def (rate 2.3537%) -> test AUC probit 0.7705 flex_probit 0.7762 rf 0.7866 xgb 0.7739
+    low  train 44,270 loans / 835 def (rate 1.8862%) -> test AUC probit 0.7655 flex_probit 0.7775 rf 0.7802 xgb 0.7855
+
+  matching = events
+    high train 44,270 loans / 1,042 def (rate 2.3537%) -> test AUC probit 0.7705 flex_probit 0.7762 rf 0.7866 xgb 0.7739
+    low  train 44,270 loans / 1,042 def (rate 2.3537%) -> test AUC probit 0.7504 flex_probit 0.7645 rf 0.7759 xgb 0.7773
+
+==============================================================================
+SPLIT: lender
+  high train 40,591 loans / 1,083 lenders (1,256 def) | test 22,652 loans / 465 lenders (357 def) | test share 0.358
+  low  train 249,184 loans / 2,156 lenders (4,619 def) | test 133,525 loans / 924 lenders (1,752 def) | test share 0.349
+
+  matching = loans
+    high train 40,591 loans / 1,256 def (rate 3.0943%) -> test AUC probit 0.6723 flex_probit 0.6885 rf 0.6860 xgb 0.6971
+    low  train 40,591 loans / 752 def (rate 1.8526%) -> test AUC probit 0.7554 flex_probit 0.7566 rf 0.7550 xgb 0.7583
+
+  matching = events
+    high train 40,591 loans / 1,256 def (rate 3.0943%) -> test AUC probit 0.6723 flex_probit 0.6885 rf 0.6860 xgb 0.6971
+    low  train 40,591 loans / 1,256 def (rate 3.0943%) -> test AUC probit 0.7578 flex_probit 0.7547 rf 0.7521 xgb 0.7542
+
+==============================================================================
+EDGES by split and matching
+
+time split / loans matching
+  RF  -probit       high +0.0162 [+0.0071, +0.0245]  low +0.0147 [+0.0088, +0.0209]  high-low +0.0015 [-0.0099, +0.0116]
+  RF  -flex_probit  high +0.0105 [+0.0021, +0.0189]  low +0.0026 [-0.0030, +0.0085]  high-low +0.0078 [-0.0021, +0.0183]
+  XGB -probit       high +0.0034 [-0.0042, +0.0106]  low +0.0200 [+0.0144, +0.0257]  high-low -0.0166 [-0.0259, -0.0074]
+  XGB -flex_probit  high -0.0023 [-0.0098, +0.0053]  low +0.0080 [+0.0031, +0.0129]  high-low -0.0103 [-0.0187, -0.0010]
+
+time split / events matching
+  RF  -probit       high +0.0162 [+0.0071, +0.0245]  low +0.0256 [+0.0198, +0.0315]  high-low -0.0094 [-0.0198, -0.0001]
+  RF  -flex_probit  high +0.0105 [+0.0021, +0.0189]  low +0.0115 [+0.0067, +0.0168]  high-low -0.0010 [-0.0105, +0.0093]
+  XGB -probit       high +0.0034 [-0.0042, +0.0106]  low +0.0269 [+0.0214, +0.0323]  high-low -0.0235 [-0.0331, -0.0153]
+  XGB -flex_probit  high -0.0023 [-0.0098, +0.0053]  low +0.0128 [+0.0088, +0.0173]  high-low -0.0151 [-0.0241, -0.0067]
+
+lender split / loans matching
+  RF  -probit       high +0.0137 [-0.0013, +0.0408]  low -0.0004 [-0.0118, +0.0071]  high-low +0.0141 [-0.0044, +0.0412]
+  RF  -flex_probit  high -0.0025 [-0.0204, +0.0186]  low -0.0017 [-0.0178, +0.0064]  high-low -0.0008 [-0.0219, +0.0237]
+  XGB -probit       high +0.0248 [+0.0052, +0.0520]  low +0.0030 [-0.0035, +0.0123]  high-low +0.0219 [+0.0005, +0.0485]
+  XGB -flex_probit  high +0.0086 [-0.0080, +0.0257]  low +0.0017 [-0.0069, +0.0088]  high-low +0.0069 [-0.0105, +0.0265]
+
+lender split / events matching
+  RF  -probit       high +0.0137 [-0.0013, +0.0408]  low -0.0057 [-0.0142, +0.0019]  high-low +0.0194 [+0.0019, +0.0467]
+  RF  -flex_probit  high -0.0025 [-0.0204, +0.0186]  low -0.0025 [-0.0140, +0.0066]  high-low +0.0000 [-0.0210, +0.0229]
+  XGB -probit       high +0.0248 [+0.0052, +0.0520]  low -0.0036 [-0.0104, +0.0041]  high-low +0.0285 [+0.0079, +0.0553]
+  XGB -flex_probit  high +0.0086 [-0.0080, +0.0257]  low -0.0005 [-0.0103, +0.0087]  high-low +0.0091 [-0.0093, +0.0281]
+
+paper random split, for reference: RF-Probit high +0.0195, low +0.0101, high-low +0.0095
+
+wrote ext/output/phase4_*

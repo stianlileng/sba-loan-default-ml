@@ -1,0 +1,17 @@
+split,matching,regime,model,converged,max_abs_coef,n_params,pseudo_r2,n_aliased_dropped,refit_after_alias_drop
+time,loans,high,probit,True,4.508761230902605,44,0.11495294424150793,0,False
+time,loans,high,flex_probit,True,196.53697580659738,72,0.1239970049214919,0,False
+time,loans,low,probit,True,2.1873332299568,48,0.12821840784552518,0,False
+time,loans,low,flex_probit,True,9.915884142293303,61,0.13133128221028123,0,False
+time,events,high,probit,True,4.508761230902605,44,0.11495294424150793,0,False
+time,events,high,flex_probit,True,196.53697580659738,72,0.1239970049214919,0,False
+time,events,low,probit,True,2.1763393875908483,48,0.1323760376169747,0,False
+time,events,low,flex_probit,True,49.0784479096599,61,0.1378955938537253,0,False
+lender,loans,high,probit,True,5.387688169597313,44,0.13054045022558414,0,False
+lender,loans,high,flex_probit,True,181.6199233355853,72,0.1380883539830754,0,False
+lender,loans,low,probit,True,1.312304117618055,48,0.13668034900654014,0,False
+lender,loans,low,flex_probit,True,25.970072370386163,61,0.14420572301975665,0,False
+lender,events,high,probit,True,5.387688169597313,44,0.13054045022558414,0,False
+lender,events,high,flex_probit,True,181.6199233355853,72,0.1380883539830754,0,False
+lender,events,low,probit,True,1.5377148992143637,48,0.15683581969684013,0,False
+lender,events,low,flex_probit,True,87.67398846616939,61,0.1659995954974014,0,False

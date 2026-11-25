@@ -1,0 +1,10 @@
+label,loans_2004_2008,in_AGE_MAP
+Less than 4 years old but at least 3,144533,True
+"Existing, 5 or more years",87088,True
+"New, Less than 1 Year old",82676,True
+Unanswered,20439,False
+Less than 3 years old but at least 2,19415,True
+"Startup, Loan Funds will Open Business",18011,True
+Less than 5 years old but at least 4,11223,True
+,53,False
+Existing or more than 2 years old,4,True

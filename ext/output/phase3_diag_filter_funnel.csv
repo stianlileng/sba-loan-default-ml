@@ -1,0 +1,5 @@
+step,loans,defaults,default_rate_pct
+"approved 2004-2008, not cancelled/committed",383442,33556,8.75
+drop unknown fixed/variable,5553,423,7.62
+drop missing numeric features,5553,423,7.62
+drop rate<3.25 or term<=0,5535,419,7.57
