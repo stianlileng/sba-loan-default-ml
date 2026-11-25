@@ -59,7 +59,7 @@ from each other more than 2022-23 differs from the low regime, and a model train
 
 ---
 
-## 1. Must change: "ML beats Probit" is regime-specific
+## 1. Must change: "ML beats Probit" is regime-specific (and metric-specific, see section 6)
 
 Give the Probit B-splines on `rate` and `log_loan_amt` plus three interactions, with flexibility
 chosen by CV on training data only, and a large part of the gap disappears.
@@ -182,7 +182,7 @@ The headline estimate, with matching and the split both varying over 20 seeds:
 | 20 seeds, unmatched | +0.0071 | 18/20 |
 | seed 42, matched, 10 draws | +0.0120 | 10/10 |
 | **20 seeds, matched at 1,129 events** | **+0.0088 to +0.0092** | **17-19/20** |
-| 20 seeds, matched at 737 events | +0.0058 | 14/20 |
+| 20 seeds, matched at 716 events | +0.0058 | 14/20 |
 
 **The two biases nearly cancel: the paper's +0.0095 is close to right for the wrong reasons.** Seed
 luck inflated it by about +0.002 and the unmatched design deflated it by about the same.
@@ -308,7 +308,7 @@ large positive edge (+0.0344) but 2021 is slightly negative (−0.0047), and the
 |---|---|
 | Probit and RF | bit-identical across machines; AMEs differ at 1e-14 |
 | XGB tuned test AUC | reproduced exactly (0.784 / 0.786) |
-| XGB CV grid | 44 of 48 cells differ, max 0.0037 |
+| XGB CV grid | all 48 `cv_auc` cells differ, max 0.0037 |
 | XGB grouped SHAP shares | up to 1.7 pp, ranks up to 2 places |
 
 **Two fixes.**
@@ -334,7 +334,7 @@ dollar table the spread across environments is larger than the effect being repo
 
 The 1-SE rule picks RF `min_samples_leaf` 200 for the low regime because it is tuned on a sample with
 only 737 defaults. Matched to 1,129 defaults it picks 10, and low-regime RF AUC rises from 0.7858 to
-0.7916.
+0.7916. That figure is not an isolated leaf-size effect (it also differs in event count, loan count and feature spec), so present it as the combined effect of a comparable low-regime sample.
 
 **Suggested sentence** for the robustness discussion: hyperparameters selected on an event-poor
 sample understate what the model can do, so the low-regime Random Forest in the main tables is
@@ -416,7 +416,7 @@ and that applies to the benchmark as much as to the ML models. One sentence is e
 
 **A pre-registration point worth a footnote.** A 25-point prevalence screen fixed before modelling
 dropped `collateral` (10.8% of 2004-06 loans against 77.6% of 2022-23) and
-`processing_Preferred Lenders Program` (17.5% against 48.8%). Both are reporting-practice changes,
+`processing_Preferred Lenders Program` (17.5% against 48.8%). The `collateral` case is clearly a reporting change, because the paper's own low regime sits at 73.5%, right beside 2022-23's 77.6%; the PLP case may instead be a genuine twenty-year shift in program use, and nothing in the data distinguishes the two. Either way both are too different across episodes to compare,
 and without the screen both would have been read as economics.
 
 ---
@@ -557,12 +557,26 @@ Why: phase 7d.
 
 > ADD after the Table 6 discussion: "AUC weights every loan pair equally, which is not what a lender
 > screening a 2.5%-default portfolio cares about. On precision-recall AUC, which focuses on the
-> high-risk tail, the gap is much larger: in the high regime Random Forest reaches 0.101 against the
-> flexible Probit's 0.085, a 20% relative improvement, where the AUC gap of +0.012 on 0.774 is about
-> 1.6% relative. The same ordering holds in the low regime."
+> high-risk tail, the Random Forest gap is much larger in relative terms: 0.101 against the flexible
+> Probit's 0.085 in the high regime, a 20% relative improvement, where the AUC gap of +0.012 on 0.774
+> is about 1.6% relative. Bootstrapping the PR-AUC gaps on the same 1,000 paired draws, Random Forest
+> beats the flexible Probit by +0.0167 [+0.0011, +0.0330] in the high regime and +0.0069
+> [+0.0020, +0.0130] in the low. The low-regime gap is therefore statistically significant on PR-AUC,
+> where on AUC it is not. XGBoost's PR-AUC gap is significant in the low regime (+0.0037
+> [+0.0010, +0.0066]) but not in the high (+0.0029 [−0.0063, +0.0135]). I report both metrics,
+> because they disagree about which regime the advantage is clearest in: AUC favours the high regime,
+> PR-AUC the low."
 
-Why: phase 5. The paper currently reports its result on the metric least favourable to it, and PR-AUC
-is standard for rare events. This costs one short paragraph and one table column.
+Why: phase 5 and 5e. Two reasons this matters more than it first looks. PR-AUC is the standard metric
+for rare events and the paper currently reports its result on the metric least favourable to it. And
+PR-AUC is the one place the low-regime claim survives a flexible benchmark, which means section 1
+above ("ML beats Probit is regime-specific") should be stated as metric-specific too.
+
+**Important interaction with section 1.** Section 1 says the low-regime advantage fails against a
+flexible benchmark. That is an AUC statement. On PR-AUC the low-regime advantage holds for both RF
+and XGB with CIs excluding zero. The honest combined claim: against a flexible benchmark the
+low-regime advantage is undetectable on AUC and detectable on PR-AUC, and the high-regime advantage
+is the reverse for XGBoost. Do not state either metric's verdict as the verdict.
 
 ---
 
@@ -879,7 +893,7 @@ different run than the one the paper was written from:
 The AUC and dollar figures for Probit and Random Forest are bit-identical across all three. The
 problem is confined to XGBoost, and the paper's text is on the right side of it.
 
-Two things follow. First, the XGB dollar column swings by $3,000 to $4,000 per $100M across
+Two things follow. First, the XGB dollar column swings by $650 to $4,010 per $100M across
 environments, against reported effects of $1,000 to $12,300. The paper's sentence that "Random Forest
 and XGBoost switch places between cutoffs" is true in both runs, but the magnitudes are not stable
 enough to report to one decimal. Either report the XGB dollar figures averaged over several seeds, or
@@ -887,8 +901,8 @@ round them and say they are indicative.
 
 > SUGGESTED ADDITION to the reproducibility or data-quality note: "XGBoost results are not
 > bit-reproducible across platforms. On re-running the full pipeline, Probit and Random Forest outputs
-> were identical, while XGBoost moved by up to 0.0037 AUC in the cross-validation grid, up to 0.6
-> percentage points in SHAP shares, and by $3,000 to $4,000 per $100 million in the loss-avoided
+> were identical, while XGBoost moved by up to 0.0037 AUC in the cross-validation grid, up to 1.7
+> percentage points in SHAP shares, and by up to $4,000 per $100 million in the loss-avoided
 > table. The reported XGBoost figures should be read as indicative at that precision; the Probit and
 > Random Forest comparisons, which carry the paper's main argument, are exact."
 

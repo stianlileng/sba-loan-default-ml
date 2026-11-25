@@ -35,7 +35,7 @@ are bit-identical; the Probit AMEs differ only at 1e-14.
 
 | XGB-dependent output | difference |
 |---|---|
-| `tune_xgb.csv` CV grid | 44 of 48 cells differ, max 0.0037 |
+| `tune_xgb.csv` CV grid | **all 48** `cv_auc` cells differ (and all 48 `sd`), max 0.0037 |
 | tuned test AUC | lands on 0.784 / 0.786, the published values |
 | grouped SHAP shares | up to 1.7 pp, ranks up to 2 places |
 | `dollars_by_model.csv` XGB rows | defaults caught up to 0.68 pp; **loss avoided moves $3k to $4k per $100M**, larger than the effect reported |
@@ -126,7 +126,7 @@ pre-registered pivoted-QR aliasing drop then found **no exact rank deficiency**,
 near-collinear rather than aliased, and dropping them would change the model rather than just its
 conditioning.
 
-Per the PREREG failure rule, the **L2 logit is therefore the reportable flexible benchmark**: it
+Per the PREREG failure rule, the **L2 logit is therefore the reportable flexible benchmark**, though note that the tables below and every paper-facing recommendation quote B1 flex_probit instead; the two differ by at most 0.0005 AUC, so nothing turns on it, but the stated rule and the promoted number disagree and the paper should cite whichever it reports. It
 cannot blow up, and it agrees with the unpenalised fits to 0.0005 AUC. No conclusion changes.
 
 ---
@@ -166,7 +166,7 @@ not exist. One loan count for both designs means F-high versus F-low isolates th
 
 **The paper's low-regime RF was handicapped by its own tuning.** With 737 events the 1-SE rule picks
 `min_samples_leaf` 200, very coarse trees. With 1,129 events it picks 10. That alone lifts low-regime
-RF AUC from 0.7858 to 0.7916.
+RF AUC from 0.7858 to 0.7916. Strictly, that comparison is not an isolated leaf-size effect: the 0.7916 figure is the F-high low-regime mean, which also differs in event count (1,129 against 737), loan count (43,000 against 44,270) and feature spec (47 columns against 49). No run isolates the leaf change on its own, so read it as the combined effect of giving the low regime a comparable sample, of which the leaf size is one part.
 
 ### Edges, mean over 10 replicates, matched test sets
 
@@ -179,7 +179,7 @@ F-high (1,129 events per regime):
 | XGB − Probit | +0.0171 (sd .0015, 10/10) | +0.0045 (sd .0043, 8/10) | +0.0125 (sd .0036, 10/10) |
 | XGB − Flex Probit | +0.0099 (sd .0015, 10/10) | **−0.0013** (sd .0041, 5/10) | +0.0112 (sd .0033, 10/10) |
 
-F-low (737 events per regime):
+F-low (737 events per regime, the seed-42 phase 1F design):
 
 | contrast | high | low | high − low |
 |---|---|---|---|
@@ -552,8 +552,41 @@ where the AUC advantage is +0.0124 on 0.774, about 1.6% relative. For a 2.5% bas
 more decision-relevant summary, and it makes the ML case look considerably stronger than AUC does.
 This is the cheapest win available in the whole extension.
 
+**With inference attached, and it changes a conclusion.** Phase 5 reported PR-AUC with no
+uncertainty, which the `ext/` audit flagged for a metric the paper is being told to lead with.
+`ext/35_prauc_ci.py` bootstraps the gaps with the paper's own 1,000 draws (`phase5_prauc_ci.csv`):
+
+| contrast | high | low |
+|---|---|---|
+| RF − Probit | **+0.0213 [+0.0060, +0.0374]** (+26.7%) | **+0.0082 [+0.0035, +0.0140]** (+11.2%) |
+| RF − Flex Probit | **+0.0167 [+0.0011, +0.0330]** (+19.7%) | **+0.0069 [+0.0020, +0.0130]** (+9.2%) |
+| XGB − Probit | +0.0076 [−0.0019, +0.0189] (+9.5%) | **+0.0050 [+0.0023, +0.0075]** (+6.9%) |
+| XGB − Flex Probit | +0.0029 [−0.0063, +0.0135] (+3.5%) | **+0.0037 [+0.0010, +0.0066]** (+5.0%) |
+
+**The low regime's ML advantage is significant on PR-AUC, where on AUC it is not.** This is the
+single most favourable thing found in the whole extension and it reverses a conclusion stated
+elsewhere in this file. RF − Flex Probit low is +0.0069 [+0.0020, +0.0130] on PR-AUC, excluding zero,
+against +0.0045 on AUC with only 16 of 20 seeds positive. XGB − Flex Probit low is +0.0037
+[+0.0010, +0.0066] on PR-AUC, against +0.0011 on AUC with exactly 10 of 20 seeds positive, a coin
+flip. So "machine learning buys nothing in the low-rate regime" is true on AUC and false on PR-AUC,
+and PR-AUC is the better metric for a 1.7% base rate.
+
+**But the high regime is where PR-AUC is weakest, which is the opposite of the AUC picture.** RF −
+Flex Probit high is +0.0167 with a lower bound of **+0.0011**, barely clearing zero, and both XGBoost
+high contrasts fail to exclude zero (+0.0076 and +0.0029). The high-regime test set has 484 defaults
+and PR-AUC depends almost entirely on the ranking of those, so it is the noisier metric exactly where
+the paper's sample is thinnest.
+
+**So the recommendation needs splitting rather than simplifying.** PR-AUC should be reported, because
+it is the decision-relevant metric at these base rates and because it rescues the low-regime claim.
+It should not replace AUC, because on PR-AUC the high-regime XGBoost result disappears and the
+high-regime RF result becomes marginal. Report both, and say plainly that the two metrics disagree
+about which regime the advantage is clearest in.
+
 **Prefer Platt to isotonic.** Isotonic costs PR-AUC (RF high 0.0932 against Platt's 0.1013) and
-slightly reduces AUC through ties, as expected. Platt leaves AUC exactly unchanged.
+moves AUC through ties: down for most models, though for XGB high it actually rose slightly
+(0.78462 against 0.78419), so "isotonic reduces AUC" is not quite a rule. Platt leaves AUC exactly
+unchanged, which is the cleaner property and the reason to prefer it.
 
 **On Brier and log loss the margins are tiny.** RF's calibrated Brier beats the flexible Probit by
 0.00016, a 0.7% relative improvement. So the honest statement is that the ML advantage shows up in
@@ -575,7 +608,7 @@ far bigger, which the nominal table hides.
 
 | regime | model | defaults caught % | real loss avoided per $100M | good loans declined per $100M |
 |---|---|---|---|---|
-| high | Probit | 19.84 | $35,550 | $349,866 |
+| high | Probit | 19.83 | $35,550 | $349,866 |
 | high | **RF** | **24.17** | **$47,746** | $351,134 |
 | high | XGB | 20.66 | $39,564 | $366,986 |
 | low | Probit | **29.78** | $19,599 | $214,690 |
@@ -673,6 +706,79 @@ other field flagged revisable is `SoldSecMrktInd`, which the paper already does 
 **One pre-registered check could not be done.** The three FOIA files are disjoint by fiscal year, so
 the planned cross-vintage comparison of the same loan is impossible with this data. Reported as not
 done rather than quietly replaced.
+
+---
+
+## Computed but previously unreported
+
+Four things `ext/` computed and an earlier version of this file left out. PREREG rule 2 says report
+everything, so they belong here whatever they show. All four were found by the `ext/` audit.
+
+### Leave-one-out, low regime
+
+Phase 7b reported the high-regime table only. Dropping each field in turn from the low-regime models:
+
+| dropped | Probit AUC | delta | RF AUC | delta |
+|---|---|---|---|---|
+| log_loan_amt | 0.7612 | **−0.0145** | 0.7738 | **−0.0121** |
+| rate | 0.7661 | **−0.0097** | 0.7757 | **−0.0102** |
+| processing | 0.7699 | −0.0059 | 0.7831 | −0.0027 |
+| business_age | 0.7720 | −0.0038 | 0.7832 | −0.0026 |
+| industry | 0.7752 | −0.0006 | 0.7847 | −0.0012 |
+| collateral | 0.7755 | −0.0002 | 0.7851 | −0.0007 |
+| revolver | 0.7759 | +0.0001 | 0.7851 | −0.0008 |
+| guar_share | 0.7764 | +0.0007 | 0.7855 | −0.0004 |
+| variable_rate | 0.7767 | +0.0009 | 0.7861 | +0.0003 |
+| **division** | 0.7771 | **+0.0013** | 0.7853 | −0.0005 |
+
+**Five fields slightly improve the low-regime Probit when dropped**, `division` most of all (+0.0013).
+So the paper's region controls are not pulling their weight in the low regime for the linear model.
+But the same drop *hurts* the RF (−0.0005), which lines up with the SHAP story: region is something
+the tree models use and the Probit largely cannot. `log_loan_amt` and `rate` dominate for both, as in
+the high regime.
+
+### Calibration slope, intercept and ECE after Platt
+
+Pre-registered in PREREG section 5a and computed, but only Brier and log loss were reported.
+
+| regime | model | intercept | slope | ECE |
+|---|---|---|---|---|
+| high | Probit | −0.215 | 0.932 | 0.0022 |
+| high | Flex Probit | −0.210 | 0.934 | 0.0044 |
+| high | RF | −0.146 | 0.951 | 0.0025 |
+| high | **XGB** | **−0.081** | **0.975** | 0.0036 |
+| low | Probit | −0.037 | 0.988 | 0.0013 |
+| low | Flex Probit | −0.012 | 0.994 | 0.0007 |
+| low | RF | −0.095 | 0.975 | 0.0010 |
+| low | XGB | +0.111 | 1.031 | 0.0011 |
+
+A slope of 1 and intercept of 0 is perfect. Every model is close after Platt, and the low regime is
+closer than the high one, which is just sample size. The mild under-confidence in the high regime
+(slopes 0.93 to 0.98) is shared by all five models, so it is a property of the problem rather than a
+reason to prefer one. Nothing here changes a conclusion; it is reported for completeness.
+
+### The 12-month default window, low regime only
+
+The high regime is not estimable at 12 months (26 train / 12 test defaults, so it was skipped). The
+low regime is, barely, on 32 train and 54 test defaults:
+
+| model | AUC |
+|---|---|
+| Probit | 0.8077 |
+| Flex Probit | 0.8303 |
+| RF | **0.8509** |
+| XGB | 0.8503 |
+
+The AUCs are much higher than at 36 months because very early charge-offs are a distinctive group.
+With 54 test defaults none of it is worth inference, and no regime comparison is possible, which is
+why phase 7f reports 24 and 36 months only. Shown here so the skipped window is visible rather than
+silently absent.
+
+### The real-approval deflator variant
+
+Pre-registered as one of three bases and computed, but phase 5c originally reported nominal and
+real-at-charge-off only. It is now in the phase 5c table above. It sits between the other two in
+every cell and changes nothing.
 
 ---
 
@@ -790,6 +896,13 @@ is unavailable: only **24.9%** of high-regime loans have a full 48-month window 
 
 ### Reading it
 
+**One confound to state first.** The 12/24/36-month fits reuse the hyperparameters tuned for the
+36-month samples (1,129 and 737 events) on 24-month samples holding 361 and 297, and asymmetrically
+so (leaf 50 high against leaf 200 low). Frozen hyperparameters were pre-registered, to isolate the
+window as the only change, but it does mean the 24-month models are tuned for a denser problem than
+they face. The mechanism reading below does not control for that, so treat it as a conjecture.
+Flagged by the `ext/` audit.
+
 **At a 24-month window the regime ordering flips and the high-regime edge stops being significant.**
 RF − Probit high falls to +0.0109 with a CI including zero, while the low-regime edge nearly doubles
 to +0.0182 and is significant. XGB does not beat the flexible Probit in the high regime at all
@@ -830,7 +943,7 @@ RF minus Probit, high minus low:
 | seed 42, matched, 10 draws (phase 1F) | +0.0120 | 10/10 |
 | **20 seeds, matched at 1,129 events, full test** | **+0.0092** | **19/20** |
 | **20 seeds, matched at 1,129 events, matched test** | **+0.0088** | **17/20** |
-| 20 seeds, matched at 737 events, matched test | +0.0058 | 14/20 |
+| 20 seeds, matched at **716** events, matched test | +0.0058 | 14/20 |
 
 **The two biases very nearly cancel.** Seed-42 luck inflated the paper's number by about +0.002, and
 the unmatched design deflated it by about the same. The paper's +0.0095 turns out to be close to
@@ -922,6 +1035,15 @@ exactly the 197 loans with a term of zero or less. It does: 63,857 + 385,101 = 4
 matched training data. Test sets are each group's own untouched holdout, so they keep their native
 base rates (6.03%, 2.53%, 1.66%).
 
+**Disclosure on the screens, which the `ext/` audit raised.** The prevalence screen, the
+"constant in an episode" rule, the rare-category lumping and the 99th-percentile `jobs` clip are all
+computed on each group's **whole pool, before** the 70/30 split, so they see test rows. All four are
+functions of the features only and never of the outcome, so they cannot leak the label; and the
+lumping and clipping are inherited unchanged from the frozen `03_models.py`, not invented here. The
+strictly correct version computes them on training rows alone. It is noted rather than fixed because
+re-running would break the tie to the paper's Table 1 shown above, and the quantities involved are
+y-independent. Phase 7b's leakage audit did not cover this and should say so.
+
 The pre-registered 25-point prevalence screen dropped 8 of 47 columns and left 39. It earned its
 keep: `collateral` (10.8% in 2004-06 against 77.6% in 2022-23) and
 `processing_Preferred Lenders Program` (17.5% against 48.8%) would both have been read as real
@@ -953,12 +1075,18 @@ the financial crisis. Only the edges are comparable.
 
 Not pre-registered and not a paired bootstrap: the test sets are disjoint, so these are normal
 approximations built from the bootstrap CI widths with variances added. Treat them as indicative.
+Computed by `ext/34_crossgroup.py`, which writes `ext/output/phase3alt_crossgroup.csv`. (An earlier
+version of this table was worked out by hand with no script, which the `ext/` audit flagged; the
+script reproduces all twelve cells exactly.)
 
 | contrast | RF − Probit | RF − Flex Probit | XGB − Probit | XGB − Flex Probit |
 |---|---|---|---|---|
 | ep2004 − low | **+0.0144 [+0.007, +0.022]** | **+0.0113 [+0.005, +0.018]** | **+0.0142 [+0.008, +0.020]** | **+0.0111 [+0.006, +0.016]** |
-| ep2022 − low | −0.0046 [−0.016, +0.007] | −0.0029 [−0.014, +0.008] | +0.0067 [−0.003, +0.016] | +0.0084 [+0.000, +0.017] |
+| ep2022 − low | −0.0046 [−0.016, +0.007] | −0.0029 [−0.014, +0.008] | +0.0067 [−0.003, +0.016] | +0.0084 [+0.0002, +0.017] |
 | ep2004 − ep2022 | **+0.0190 [+0.007, +0.031]** | **+0.0142 [+0.003, +0.025]** | +0.0076 [−0.002, +0.017] | +0.0028 [−0.005, +0.011] |
+
+The one cell that just clears zero, XGB − Flex Probit for ep2022 − low, has a lower bound of
+**+0.0002**. It is deliberately not bolded and nothing is built on it.
 
 ### Pooled, both high-rate episodes together
 
@@ -1031,3 +1159,61 @@ and that cuts against the ML models and the flexible benchmark alike.
 without `rate` against 0.7669 with it. The sample and feature set both differ, so this is not a clean
 comparison and I am not claiming dropping `rate` helps. The point is narrower: the no-rate design is
 not a crippled one, so the ep2004 results are worth taking seriously.
+
+---
+
+## Audit response, 2026-11-25
+
+A fresh subagent audited `ext/` adversarially against commit `7222631`, with no access to my
+reasoning, under instructions to find real problems rather than confirm the work. It verified about
+30 reported numbers against the CSVs and logs and independently re-derived five results. This section
+records what it found and what I did, so the record is not just the corrected text.
+
+**What it cleared.** Bootstrap correctness was verified bit-for-bit: replaying `ec.boot_indices`
+against the frozen `optionB_tuned_results.pkl` gives a maximum absolute difference of 0.0 over all
+1,000 draws in both regimes, so the claim that it reproduces the paper's own draws is exact. The
+DeLong implementation checked out against the textbook form and all 36 cells trace. Seed discipline
+is clean: 20 distinct seeds applied to the split, the matched draw and the model `random_state`, with
+every "n of 20 positive" recomputing exactly. Rule compliance is clean: `git diff baseline..HEAD`
+shows zero deletions outside `ext/`, nothing in `output/` or scripts 01-16 touched, and the PREREG
+commits precede the runs they govern. No correctness bug was found in the code.
+
+**What it found, and the fix.**
+
+| severity | finding | action |
+|---|---|---|
+| blocker | `CHANGES` section 12.9 proposed inserting a significant 12-month regime difference of +0.013 [+0.001, +0.026] into the paper. The high regime was skipped at 12 months for want of defaults; the figure was carried over from `phase1f_bootstrap.csv`, a different design | deleted, replaced with the true 24- and 36-month figures and the reason 12 months is not estimable, with a dated correction note |
+| serious | phase 5c reported only the 5% decline cutoff, where the result is significant, and called it "the one place RQ2 is significant". Both cutoffs were pre-registered and computed | full 2x2 now reported with all three deflator bases; the overclaim withdrawn. Two of four cells are significant, not one, and they are mirror images |
+| serious | the 20-seed headline held the seed-42 tuned picks fixed across all seeds, and `RESULTS` implied per-seed retuning | wording corrected, and the pre-registered phase-2 retune check (which ran but was never written up) is now its own section. The picks barely move, which bounds the concern |
+| serious | the lender split is unstratified (high trains at 3.09% default, tests at 1.58%) on a single draw, and the write-up asserted a mechanism without addressing it | stated as a bound rather than a mechanism, both caveats disclosed, and the repeated stratified run named as what would settle it |
+| serious | the pre-registered phase-2 retune check had no section | written up, see above |
+| serious | the lender-split events-matched high−low rows went unreported and are significant **in the paper's favour** | added |
+| serious | the cross-group difference table had no code and no output file | `ext/34_crossgroup.py` now produces it into `phase3alt_crossgroup.csv`; all twelve cells reproduce |
+| serious | "lead with PR-AUC" was recommended with no uncertainty attached | `ext/35_prauc_ci.py` bootstraps the PR-AUC gaps. This changed a conclusion: see phase 5 |
+| minor | phase 3-alt's feature screens run on the whole pool before the split, undisclosed | disclosed; y-independent, and the lumping and clipping are inherited from the frozen `03_models.py` |
+| minor | the 20-seed F-low anchor is 716 events, labelled 737 | corrected |
+| minor | "44 of 48 cells differ" in the XGB CV grid | it is all 48; corrected |
+| minor | the proposed reproducibility sentence understated SHAP drift (0.6 pp against the true 1.7 pp) and overstated the dollar swings ("$3,000 to $4,000" against an actual $0.65k to $4.01k) | both corrected |
+| minor | the leaf-size claim ("lifts low-regime RF from 0.7858 to 0.7916") is not an isolated effect | qualified |
+| minor | phase 1 names the L2 logit the reportable benchmark and then reports flex_probit | noted; they differ by at most 0.0005 AUC |
+| minor | `processing_Preferred Lenders Program` asserted to be a reporting change on no evidence | softened; the `collateral` case is evidenced, that one is not |
+| minor | low-regime leave-one-out, calibration slope/intercept/ECE, the 12-month low AUCs and the real-approval deflator were computed and unreported | all four added in "Computed but previously unreported" |
+| minor | PREREG addendum 4's justification figures do not trace to a committed artifact | provenance note added to the addendum; the screen's margin is wide enough that nothing turns on it |
+| minor | phase 7f's mechanism reading ignores a hyperparameter confound | flagged in place as a conjecture |
+| nitpick | 19.84 should be 19.83; isotonic raised XGB high AUC rather than lowering it | both corrected |
+
+**What I did not do.** Three things the audit raised need new runs rather than edits, and are named
+here as open rather than quietly left:
+
+1. A **stratified, repeated lender split**. This is the right fix for the extension's most emphasised
+   negative result and would replace a single unstratified draw. Until it runs, the 0.09 collapse is
+   indicative.
+2. **Per-seed retuning** in the 20-seed headline. The phase-2 retune check suggests it would barely
+   move, but suggesting is not showing.
+3. **Phase 4's pre-registered secondary retune** on each new training set, which PREREG section 4
+   required and which was never run.
+
+**On the audit itself.** Its two most useful findings were ones no amount of re-reading my own work
+would have caught: a number I had moved between designs without noticing, and a selective cutoff I
+had no memory of choosing. Both were in text drafted for the manuscript. That is the argument for
+running the check with a fresh reader who has no stake in the conclusions.

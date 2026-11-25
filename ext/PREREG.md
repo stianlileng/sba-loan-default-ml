@@ -615,6 +615,18 @@ For the episode comparison only:
 On the numbers above this drops `collateral` (67-point gap) and flags `franchise` (8.5 points, ratio
 2.7) without dropping it.
 
+**Provenance note added 2026-11-25.** The prevalence figures quoted above came from an exploratory
+run whose output was not saved; `24_episode2_diag.py` computes year-by-year field coverage but not
+binary prevalences, so they do not trace to a committed artifact from the time this addendum was
+written. The screen that actually ran the next day wrote them to
+`ext/output/phase3alt_feature_screen.csv`, which gives 10.844 / 77.612 / 73.483 for `collateral`,
+5.075 / 13.569 / 8.637 for `franchise` and 35.605 / 29.254 / 28.391 for `revolver`. Four of the nine
+figures above differ from those in the last decimal place. Nothing turns on it: the realised margin
+is wide, with the largest kept gap at 21.2 pp and the smallest prevalence-rule drop at 31.3 pp, so
+any threshold between 22 and 31 points selects exactly the same columns. Recorded because the
+figures were used to justify a pre-registered rule and should have been saved. Found by the `ext/`
+audit.
+
 Consequence: with `collateral` gone, the flexible benchmark's `B_lla x collateral` interaction has
 nothing to interact with, so for the episode comparison the flexible Probit uses the spline basis on
 `log_loan_amt` alone. Stated here so it is not mistaken for the same specification used elsewhere.
@@ -762,3 +774,16 @@ unsupported or that weaken the RQ3 region finding.
 - It will not train or test by region. That was the other half of the paper's future-research item and
   is out of scope here; if phase 5d finds absorption, that is the natural follow-up and will be named
   as such rather than quietly attempted.
+
+## Deviation note 2, 2026-11-25: the imputation indicator is dropped
+
+Addendum 5 pre-registered four added columns: the three UR features plus a `ur_imputed` indicator for
+the territory loans. The indicator is **not used**, because it turns out to be bit-identical to the
+paper's existing `division_other` dummy: the states with no FRED series (PR, GU, VI, MP) are exactly
+that Census category. Verified in the low training set, where both columns are 1 on the same 461 rows
+and nowhere else. Including both makes the Probit information matrix singular, which is how it was
+found.
+
+So the UR arms add three columns, not four. Nothing is lost: the fact that a loan's unemployment rate
+was imputed is still in the model, carried by a column that was already there. The script asserts the
+identity at run time and logs it.

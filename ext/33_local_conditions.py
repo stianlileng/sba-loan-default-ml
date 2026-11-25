@@ -48,7 +48,13 @@ XGB_GRID = [dict(max_depth=2, n_estimators=n, learning_rate=lr)
             for n in (200, 400, 800) for lr in (0.03, 0.1)]
 DF_GRID = [3, 4, 5, 6]
 
-UR_PRIMARY = ["ur_level", "ur_rel_med", "ur_chg_12m", "ur_imputed"]
+# `ur_imputed` was pre-registered as a fourth feature but is NOT used: it is
+# bit-identical to the paper's existing `division_other` dummy, because the
+# territories with no FRED series (PR, GU, VI, MP) are exactly that Census
+# category. Including both makes the Probit design singular. The imputation is
+# still flagged in the model, by the column that was already there.
+UR_PRIMARY = ["ur_level", "ur_rel_med", "ur_chg_12m"]
+UR_DROPPED = ["ur_imputed"]
 UR_FWD = ["ur_chg_fwd36"]
 
 # frozen values the base arm must reproduce (CLAUDE.md)
@@ -286,6 +292,12 @@ def main():
             f"test {len(yte):,}/{int(yte.sum()):,} def  "
             f"| UR imputed {n_imp_tr} train / {n_imp_te} test "
             f"({100*n_imp_te/len(yte):.2f}%)")
+        # the dropped indicator is redundant: check it against division_other
+        if "division_other" in Xtr.columns:
+            same = int((Utr["ur_imputed"].to_numpy()
+                        == Xtr["division_other"].to_numpy()).all())
+            log(f"       ur_imputed identical to division_other: "
+                f"{'yes, so dropped' if same else 'NO'}")
         # pre-registered check 5: no lookahead in base or ur
         for arm in ("base", "ur"):
             assert not set(UR_FWD) & set(data[reg][arm][0].columns), \
