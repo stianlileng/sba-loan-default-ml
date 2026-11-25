@@ -307,6 +307,36 @@ appears below once it lands.
 
 ---
 
+## Phase 2 retune check: the tuned settings are stable across seeds
+
+Pre-registered in PREREG section 2 and run, but missing from an earlier version of this file. On
+seeds 42, 1 and 2 the full tuning grids were rerun on that seed's own training data, to test whether
+holding the seed-42 picks fixed across seeds is defensible.
+
+| seed | RF leaf high / low | XGB high | XGB low | spline df high / low |
+|---|---|---|---|---|
+| 42 | 50 / 200 | d2, 200, lr 0.1 | d2, 200, lr 0.03 | 6 / 3 |
+| 1 | 50 / 200 | d2, 200, lr 0.1 | d2, 200, lr 0.03 | 6 / **4** |
+| 2 | 50 / 200 | d2, 200, lr 0.1 | d2, 200, lr 0.03 | 6 / **4** |
+
+**Every RF and XGB pick is identical on all three seeds.** The only movement anywhere is the
+low-regime spline df, 3 on seed 42 and 4 on the other two, which is one step on a four-value grid and
+changes the low flexible-Probit AUC in the fourth decimal.
+
+### Reading it
+
+**This is the mitigation for the fixed-hyperparameter point above, and it is a strong one.** If the
+tuned settings were sensitive to the split, holding seed 42's picks fixed across 20 seeds would bias
+the headline. They are not sensitive: the 1-SE rule lands on the same RF leaf size and the same XGB
+configuration every time. The residual exposure is one step of spline df in the low regime, which is
+the benchmark rather than the ML model, and which moves the low-regime edge by less than the
+reported precision.
+
+It does not make the 20 seeds fully independent, and the qualification in phase 1F x 2 stands. But it
+bounds the concern to something small and measured rather than leaving it open.
+
+---
+
 ## Phase 3a: no second high-rate episode survives the paper's own filters
 
 Diagnostics on approvals 2004 to 2008, straight from the raw FOIA files. Two fields are simply not
@@ -381,6 +411,17 @@ split is the only thing changing.
 | lender | high | 40,591 loans / 1,083 lenders / 1,256 def | 22,652 loans / 465 lenders / 357 def |
 | lender | low | 249,184 / 2,156 lenders / 4,619 def | 133,525 / 924 lenders / 1,752 def |
 
+**Two caveats on the lender split, both found by the `ext/` audit and both material.** First,
+`GroupShuffleSplit` does not stratify on the outcome, so the two halves have very different default
+rates: high trains at **3.09%** and tests at **1.58%**, low trains at 1.85% and tests at 1.31%. The
+high-regime model is therefore fit on a population that defaults twice as often as the one it is
+scored on, so the AUC collapse below is not a clean "same problem, unseen lenders" contrast; part of
+it is that holding out lenders produced two materially different populations. That is itself
+informative about how much lender composition matters, but it is not the mechanism the reading below
+originally asserted. Second, `n_splits=1`: this is **one** lender draw, never repeated, so the
+magnitude of the collapse is not separated from draw-to-draw variation. A stratified, repeated
+version is the obvious fix and has not been run.
+
 ### Test AUC
 
 | split | model | high | low |
@@ -415,22 +456,41 @@ Lender split, lender-clustered bootstrap:
 | **RF − Flex Probit** | loans | **−0.0025 [−0.020, +0.019]** | −0.0017 [−0.018, +0.006] | −0.0008 [−0.022, +0.024] |
 | XGB − Probit | loans | +0.0248 [+0.005, +0.052] | +0.0030 [−0.004, +0.012] | +0.0219 [+0.0005, +0.049] |
 | XGB − Flex Probit | loans | +0.0086 [−0.008, +0.026] | +0.0017 [−0.007, +0.009] | +0.0069 [−0.011, +0.027] |
+| RF − Probit | events | | | **+0.0194 [+0.002, +0.047]** |
+| RF − Flex Probit | events | | | +0.0000 [−0.021, +0.023] |
+| XGB − Probit | events | | | **+0.0285 [+0.008, +0.055]** |
+| XGB − Flex Probit | events | | | +0.0091 [−0.009, +0.028] |
+
+The events-matched high−low rows were computed and went unreported in an earlier version of this
+file. They cut **in the paper's favour** and are included here for that reason: against the plain
+Probit, the regime difference under a lender split is positive and significant under event matching
+(+0.0194 and +0.0285). Against the flexible Probit it is indistinguishable from zero in both
+matchings (+0.0000 and +0.0091), which is the more informative comparison and the one the reading
+below turns on.
 
 ### Reading it
 
 **Holding out whole lenders collapses high-regime performance from about 0.77 to 0.67 to 0.70.** That
 is a drop of roughly 0.09 AUC, far too large to be explained by the slightly smaller training set.
-Lender identity is not a feature, so the mechanism is that lender correlates with the observables the
-models do use (processing method, loan size, state, industry) and with unobserved default propensity.
-Under a random split the model can exploit what this lender's loans look like, and that is worthless
-on lenders it has never seen. The low regime is far less affected (0.776 to about 0.755), which makes
-sense: it pools many more lenders over many more years.
+Two mechanisms are consistent with it and this run cannot separate them. One is that lender
+correlates with the observables the models do use (processing method, loan size, state, industry) and
+with unobserved default propensity, so under a random split the model exploits what a given lender's
+loans look like and that is worthless on unseen lenders. The other is the base-rate gap noted above:
+the high-regime model is fit at 3.09% and scored at 1.58%, so train and test are not the same
+prediction problem. An earlier version of this section asserted only the first mechanism, which went
+past the evidence. The low regime is far less affected (0.776 to about 0.755), which fits both
+stories: it pools many more lenders over many more years and its base-rate gap is much smaller
+(1.85% against 1.31%).
+
+**What would settle it:** a stratified group split, repeated over many lender draws. Until that is
+run, the size of the collapse should be treated as indicative.
 
 **Under a lender split Random Forest loses its advantage entirely.** RF minus Flex Probit in the high
 regime is **−0.0025 [−0.020, +0.019]**, and RF minus Probit in the low regime is −0.0004. Only
 XGBoost keeps an edge (+0.0248 over the plain Probit, +0.0086 over the flexible one, the latter not
-significant). Since the paper's headline model is Random Forest, this is the single most serious
-robustness problem found.
+significant). Since the paper's headline model is Random Forest, this is the most serious robustness
+problem found, with the caveat that it rests on one unstratified lender draw and so needs the
+repeated stratified version before it is quoted as a settled fact.
 
 **Under a time split the regime ordering does not survive, and for XGBoost it reverses
 significantly.** RF minus Probit high−low falls to +0.0015 and its CI straddles zero. XGB minus
@@ -522,27 +582,48 @@ far bigger, which the nominal table hides.
 | low | RF | 29.15 | $18,253 | $199,596 |
 | low | XGB | 29.20 | $20,252 | $226,501 |
 
-### ML minus Probit, loss avoided, $k per $100M lent, 5% decline rate
+### ML minus Probit, loss avoided, $k per $100M lent
 
-| basis | contrast | high | low | high − low |
-|---|---|---|---|---|
-| nominal | RF | +13.1k [−0.7, +26.3] | **−1.3k [−2.8, −0.1]** | **+14.4k [+0.6, +28.0]** |
-| real (charge-off month) | RF | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
-| nominal | XGB | +4.5k [−3.6, +18.2] | +1.0k [−1.0, +2.8] | +3.5k [−4.6, +17.7] |
-| real (charge-off month) | XGB | +4.0k [−3.6, +16.8] | +0.7k [−1.2, +2.3] | +3.4k [−4.3, +16.6] |
+**Both pre-registered decline cutoffs, all three deflator bases.** `27_real_dollars.py` computes 5%
+and 10% and an earlier draft of this section reported only 5%. That was a selective read and the
+audit caught it. The full table:
+
+| basis | model | cutoff | high | low | high − low |
+|---|---|---|---|---|---|
+| nominal | RF | 5% | +13.1k [−0.7, +26.3] | **−1.3k [−2.8, −0.1]** | **+14.4k [+0.6, +28.0]** |
+| real (charge-off) | RF | 5% | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
+| real (approval) | RF | 5% | +13.0k [−0.7, +26.0] | **−1.4k [−3.0, −0.2]** | **+14.4k [+0.8, +27.9]** |
+| nominal | RF | 10% | +4.2k [−14.8, +21.9] | −0.9k [−4.9, +2.7] | +5.1k [−14.9, +23.9] |
+| real (charge-off) | RF | 10% | +4.1k [−13.7, +20.6] | −1.4k [−5.2, +2.1] | +5.5k [−13.2, +23.1] |
+| nominal | XGB | 5% | +4.5k [−3.6, +18.2] | +1.0k [−1.0, +2.8] | +3.5k [−4.6, +17.7] |
+| real (charge-off) | XGB | 5% | +4.0k [−3.6, +16.8] | +0.7k [−1.2, +2.3] | +3.4k [−4.3, +16.6] |
+| nominal | XGB | 10% | **+12.3k [+0.5, +25.2]** | −1.2k [−4.9, +1.9] | **+13.5k [+1.8, +27.7]** |
+| real (charge-off) | XGB | 10% | **+11.6k [+0.8, +23.7]** | −1.4k [−5.1, +1.7] | **+13.1k [+2.2, +26.6]** |
 
 ### Reading it
 
 **Deflation does not change any conclusion, and that is worth stating.** Every edge moves by less
-than a tenth of its size (RF high +13.1k nominal against +12.2k real). The paper's dollar table is
-robust to working in real terms, so the nominal version can stay with a footnote rather than being
-rebuilt.
+than a tenth of its size (RF high +13.1k nominal against +12.2k real), and the approval-month
+deflator lands between the two. The paper's dollar table is robust to working in real terms, so the
+nominal version can stay with a footnote rather than being rebuilt.
 
-**In dollar terms the regime difference IS significant, where on AUC it is not.** RF minus Probit
-high−low is +13.5k per $100M [+0.7, +26.2] in real terms, excluding zero, while the same contrast on
-AUC is +0.0095 with a DeLong p of 0.073. The dollar metric weights by loss size, and the high
-regime's RF advantage happens to land on larger losses. This is the strongest honest version of RQ2
-available, and the paper should use it.
+**The regime difference is significant in dollars, but in two of four model-cutoff cells, not one.**
+In real terms: RF at the 5% cutoff gives +13.5k [+0.7, +26.2] and XGB at 10% gives +13.1k
+[+2.2, +26.6], both excluding zero. The other two do not: RF at 10% is +5.5k [−13.2, +23.1] and XGB
+at 5% is +3.4k [−4.3, +16.6]. So the dollar result is real but model-and-cutoff specific.
+
+**And the two significant cells are mirror images, which is a warning not a confirmation.** RF wins
+at 5% and loses its significance at 10%; XGB does the reverse. That is the same instability the paper
+already reports in nominal terms ("Random Forest and XGBoost switch places between cutoffs"), so the
+honest reading is that the dollar metric is noisy at this sample size rather than that it has
+cleanly established RQ2 where AUC could not.
+
+**What survives.** The dollar comparison is still the most favourable framing of RQ2 in the whole
+extension: the high−low point estimate is positive in all four cells and significant in two, against
+a DeLong p of 0.073 on AUC. But it should be reported as the full 2x2, with the two nulls visible,
+not as a single quotable number. An earlier draft of this section called it "the strongest honest
+version of RQ2 available, and the paper should use it" on the strength of the 5% cell alone; that
+claim went further than the four cells support, and is withdrawn.
 
 **But RF is significantly worse than the Probit in the low regime in dollar terms:** −1.3k per $100M
 [−2.9, −0.2], and it catches fewer defaults there (29.15% against 29.78%). So the dollar result is
@@ -783,9 +864,17 @@ framing of the high regime as the harder problem is an artifact of the unmatched
 **RQ1 in the high regime is the solid result of this whole project.** RF beats the flexible Probit by
 **+0.0120 on average with all 20 of 20 seeds positive**, and beats the plain Probit by +0.0187,
 again 20/20. XGB is smaller but equally consistent (+0.0061, 20/20). This holds with the samples
-matched on loans, defaults, base rate and features, with hyperparameters retuned on the matched
-samples, and across 20 independent splits. Nothing found in these extensions threatens it except the
-lender split (phase 4).
+matched on loans, defaults, base rate and features, and across 20 independent splits. Nothing found
+in these extensions threatens it except the lender split (phase 4).
+
+**One qualification on the hyperparameters, stated precisely.** The picks were retuned on the fair
+matched design, but on the seed-42 split only (`phase1f_picks.json`), and then held fixed across all
+20 seeds. Because each seed draws a fresh 30% test set from the same regime pools, about 70% of any
+given seed's test rows sat in the pool those picks were cross-validated on. So this is not 20 fully
+independent tuning-and-testing cycles, and an earlier draft of this section said "hyperparameters
+retuned on the matched samples" in a way that implied per-seed retuning. It did not happen per seed.
+The phase 2 retune check below is the direct evidence on how much that matters, and the answer is
+very little: the picks barely move. Caught by the `ext/` audit.
 
 **RQ1 in the low regime does not hold.** RF − Flex Probit low is +0.0045 with 16/20 positive, and
 **XGB − Flex Probit low is +0.0011 with exactly 10 of 20 seeds positive**, which is a coin flip. On

@@ -113,14 +113,29 @@ performance.
 | XGB − Probit | +0.0248 [+0.005, +0.052] | +0.0030 [−0.004, +0.012] |
 
 **Under a lender split Random Forest, the paper's headline model, has no measurable advantage.** Only
-XGBoost keeps one. Lender identity is not a feature, so the mechanism is that lender correlates with
+XGBoost keeps one. Lender identity is not a feature, so one mechanism is that lender correlates with
 the observables the models do use (processing method, loan size, state, industry) and with unobserved
 default propensity; a random split lets the model exploit what a given lender's loans look like, and
 that is worthless on new lenders.
 
-**Fair caveat:** the clustered CIs are wide (465 lenders, 357 defaults in the high test), so this is
-"not demonstrable" rather than "demonstrably zero". The honest reading is that the data cannot show
-the advantage surviving on unseen lenders.
+**Three fair caveats, and they matter for how hard this can be pushed.** First, the clustered CIs are
+wide (465 lenders, 357 defaults in the high test), so this is "not demonstrable" rather than
+"demonstrably zero". Second, the split does not stratify on the outcome: the high regime trains at a
+3.09% default rate and tests at 1.58%, so train and test are not the same prediction problem and part
+of the collapse is a population shift rather than lender novelty. Third, it is a single lender draw
+(`n_splits=1`), so the magnitude is not separated from draw-to-draw noise. The second and third were
+found by the `ext/` audit after an earlier version of this section asserted the mechanism outright.
+
+**So state it as a bound, not a mechanism.** The defensible claim is that the paper's advantage is
+not shown to survive on unseen lenders, and that a stratified group split repeated over many lender
+draws is needed before the size of the collapse is quoted. That run has not been done.
+
+**And report the other direction too.** Under event matching, the same lender split gives a
+*significant positive* regime difference against the plain Probit: RF high−low +0.0194
+[+0.002, +0.047] and XGB +0.0285 [+0.008, +0.055]. Against the flexible Probit it is zero
+(+0.0000 and +0.0091). So the lender split damages the "ML beats Probit" claim while leaving the
+"bigger in the high regime" claim intact, which is the opposite of what the random-split results
+show.
 
 **Suggested addition.** A robustness subsection reporting both harder splits, and a sentence in the
 conclusion that the gains are demonstrated for ranking loans within the lender population observed
@@ -199,14 +214,20 @@ admits the 2004-06 cycle, the two high-rate episodes differ from each other more
 from the low regime. So it is not just that the regime difference is imprecisely estimated; the
 rate environment does not look like the right explanation for it.
 
-**The one place RQ2 is significant is in dollars**, and the paper should use it:
+**RQ2 does reach significance in dollars, in two of four model-cutoff cells**, and the paper
+should report the full set rather than the best one:
 
-| real terms, 5% decline rate | high | low | high − low |
+| real terms, loss avoided per $100M | high | low | high − low |
 |---|---|---|---|
-| RF − Probit, loss avoided per $100M | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
+| RF − Probit, 5% cutoff | +12.2k [−0.8, +24.5] | **−1.3k [−2.9, −0.2]** | **+13.5k [+0.7, +26.2]** |
+| RF − Probit, 10% cutoff | +4.1k [−13.7, +20.6] | −1.4k [−5.2, +2.1] | +5.5k [−13.2, +23.1] |
+| XGB − Probit, 5% cutoff | +4.0k [−3.6, +16.8] | +0.7k [−1.2, +2.3] | +3.4k [−4.3, +16.6] |
+| XGB − Probit, 10% cutoff | **+11.6k [+0.8, +23.7]** | −1.4k [−5.1, +1.7] | **+13.1k [+2.2, +26.6]** |
 
-Note the honest shape of that result: RF pays in the high regime and *costs* a little in the low
-regime, where it catches fewer defaults than the Probit (29.15% against 29.78%).
+Both pre-registered cutoffs, so the full 2x2. Two of the four high−low cells exclude zero (RF at 5%,
+XGB at 10%) and two do not, and the two significant cells are mirror images of each other. Note also
+the honest shape within them: RF pays in the high regime and *costs* a little in the low regime,
+where it catches fewer defaults than the Probit (29.15% against 29.78%).
 
 ---
 
@@ -650,14 +671,25 @@ pieces of evidence instead of one, and this is the most defensible framing of th
 
 > NEW: "Even at the upper ends of the confidence intervals, ML's extra savings under high rates are
 > about $25,000 per $100 million, under 4% of the $640,000 in losses. Deflating charge-offs and loan
-> amounts to constant 2026 dollars, the high-minus-low difference in losses avoided is +$13,500 per
-> $100 million [+$0.7k, +$26.2k], which is the one place in the paper where the regime difference is
-> statistically significant. Note the honest shape of it: Random Forest pays in the high regime and
-> costs a little in the low regime, where it catches slightly fewer defaults than Probit (29.15%
-> against 29.78%)."
+> amounts to constant 2026 dollars leaves every figure within a tenth of its nominal value, so the
+> regime comparison is not an inflation artifact. In real terms the high-minus-low difference in
+> losses avoided is +$13,500 per $100 million [+$0.7k, +$26.2k] for Random Forest at the 5% cutoff
+> and +$13,100 [+$2.2k, +$26.6k] for XGBoost at 10%, both excluding zero, while the other two
+> model-cutoff combinations do not (+$5,500 and +$3,400). The regime difference is therefore
+> detectable in dollars where it is not on AUC, but in two of four cells rather than uniformly, and
+> the two that clear zero are mirror images of each other. Note the shape within them: Random Forest
+> pays in the high regime and costs a little in the low regime, where it catches slightly fewer
+> defaults than Probit (29.15% against 29.78%)."
 
-Why: phase 5c. The paper's own future-research list asks for real dollars; this delivers it and it is
-the single most favourable result in the extension.
+Why: phase 5c. The paper's own future-research list asks for real dollars; this delivers it, and the
+deflation-invariance point is clean and costs one clause.
+
+**Correction, 2026-11-25.** An earlier version of this item called the 5% figure "the one place in
+the paper where the regime difference is statistically significant" and reported only that cutoff.
+`27_real_dollars.py` computes both pre-registered cutoffs; at 10% the RF contrast is +$5,500
+[−$13.2k, +$23.1k], not significant, while XGBoost at 10% is significant and had also gone
+unreported. Caught by the `ext/` audit. The full 2x2 is now in `RESULTS.md` phase 5c and in section 4
+above.
 
 ---
 
@@ -696,12 +728,21 @@ the paper at all.
 **[P2] The default-window choice is load-bearing and is presented as neutral.**
 
 > ADD to the "Data quality" or default-definition discussion: "The 36-month window is also a
-> modelling choice with consequences. At a 12-month window the regime difference is +0.013
-> [+0.001, +0.026] and significant; at 24 months it is -0.007 [-0.025, +0.008]; at 36 months it is
-> +0.009. The sign of the regime comparison therefore depends on the horizon, and I report 36 months
-> because it is the longest window every vintage can support, not because it is the most favourable."
+> modelling choice with consequences. At 36 months the Random Forest regime difference is +0.009
+> [-0.0004, +0.021]; at 24 months it reverses to -0.007 [-0.024, +0.008], and for XGBoost to -0.011
+> [-0.028, +0.005]. A 12-month window cannot be estimated at all, because only 26 high-regime
+> training loans and 12 high-regime test loans default that early. The sign of the regime comparison
+> therefore depends on the horizon, and I report 36 months because it is the longest window every
+> vintage can support, not because it is the most favourable."
 
 Why: phase 7f. Saying this explicitly is much better than having a referee discover it.
+
+**Correction, 2026-11-25.** An earlier version of this item claimed a significant 12-month regime
+difference of +0.013 [+0.001, +0.026]. That number does not exist. The high regime was skipped at the
+12-month window for want of defaults, as `ext/output/phase7f_run.log` records and as phase 7f in
+`RESULTS.md` already said; the figure was mistakenly carried over from `phase1f_bootstrap.csv`, where
++0.0135 [+0.0019, +0.0258] is the F-high XGB-minus-Probit high-minus-low edge under a different
+design. Caught by the `ext/` audit. Nothing else in this file or in `RESULTS.md` used it.
 
 **[P2] The AUC ceiling claim is contradicted by the lender split.**
 
