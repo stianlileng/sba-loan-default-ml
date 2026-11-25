@@ -69,3 +69,5 @@ low    flex_probit  0.7853  0.0039  0.7797  0.7921
 ==============================================================================
 RETUNE CHECK on seeds [42, 1, 2]
     seed42/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
+    seed42/low: rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 3
+    seed1/high: rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 6
