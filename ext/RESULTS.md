@@ -1200,7 +1200,19 @@ commits precede the runs they govern. No correctness bug was found in the code.
 | minor | low-regime leave-one-out, calibration slope/intercept/ECE, the 12-month low AUCs and the real-approval deflator were computed and unreported | all four added in "Computed but previously unreported" |
 | minor | PREREG addendum 4's justification figures do not trace to a committed artifact | provenance note added to the addendum; the screen's margin is wide enough that nothing turns on it |
 | minor | phase 7f's mechanism reading ignores a hyperparameter confound | flagged in place as a conjecture |
+| minor | pre-registered self-checks skipped in places: `25_validation.py`, `30_alt_default.py` and `32_fair_seeds.py` report AUCs through `ec.auc_rank` without the second computation via `auc_checked`, and `31_episode2_model.py` never calls `verify_against_frozen` | checked rather than rerun, see below |
 | nitpick | 19.84 should be 19.83; isotonic raised XGB high AUC rather than lowering it | both corrected |
+
+**On the skipped self-checks.** Four phases omitted a pre-registered second computation, which is a
+real process lapse. Rather than rerun them to produce a check that would pass, I verified the thing
+the check exists to establish: over all 52 stored prediction vectors in `phase1_preds.pkl` and
+`phase1f_preds.pkl`, spanning both regimes and every model type, the maximum absolute difference
+between `ec.auc_rank` and `sklearn`'s `roc_auc_score` is **2.22e-16**, against the 1e-10 tolerance
+`auc_checked` enforces. The two implementations agree to machine precision on this data, so the
+phases that skipped the assertion are not reporting different numbers from the ones they would have
+reported with it. `31_episode2_model.py` not calling `verify_against_frozen` is separately covered:
+phase 3-alt builds its own no-rate sample, which by construction does not match the frozen design, and
+it is instead tied to the paper through the Table 1 arithmetic shown in that section.
 
 **What I did not do.** Three things the audit raised need new runs rather than edits, and are named
 here as open rather than quietly left:
