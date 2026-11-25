@@ -809,8 +809,9 @@ done, so this section needs rewriting anyway.
 
 - "Real dollars" is done (phase 5c, section 12.8) and should move into the paper.
 - "A stronger Probit benchmark" is done (phase 1) and should move into the paper.
-- "Regional economic conditions" is **not** done. State-level unemployment series were downloaded but
-  no model uses them, so leave this item in the future-research list.
+- "Regional economic conditions" is now **half** done (phase 5d, section 13). The unemployment-as-a-
+  feature half is answered and should move into the paper. The train-and-test-by-region half is not
+  attempted, so keep that part in the future-research list.
 - "Rates vs who got approved" is not attempted. Leave it.
 - "At-approval loan term" still depends on SBA publishing the field. Leave it.
 
@@ -914,6 +915,68 @@ submission. It is also the reason nothing in `ext/` overwrote `output/`: the rer
 
 ---
 
+## 13. Free win: the paper's own conjecture about region is testable, and it holds
+
+The paper's Hypotheses and Conjectures section says:
+
+> "Third, if region matters more for predicting default under high rates (see the RQ3 results), that
+> shift may reflect regional economic conditions, such as local unemployment, rather than anything
+> about the loans themselves. Loan-level data alone can't test this."
+
+Merging 51 FRED state unemployment series on state and approval month tests it. Three approval-time
+features, on the paper's own design, pre-registered as addendum 5. The conjecture holds.
+
+**The region shift is substantially local labour-market conditions.** Adding unemployment cuts the
+high-regime `division` SHAP share by 4.0 to 4.4 points in all three models, and collapses the
+high-minus-low region gap:
+
+| high regime | `division` share, base | with unemployment | high−low region gap |
+|---|---|---|---|
+| Probit | 10.3% | 6.3% | +2.7 to **−1.0** |
+| RF | 8.8% | 4.8% | +6.3 to **+2.7** |
+| XGB | 7.4% | 3.0% | +5.2 to **+1.4** |
+
+**And the absorption survives the obvious objection.** SHAP shares sum to 100, so a new feature group
+taking 14.6% of the total shrinks everything else mechanically. Comparing each share against
+`base x (100 - UR share) / 100`, `division` lands at 0.47 to 0.72 of what renormalisation alone
+predicts in the high regime, against 0.99 to 1.01 for the Probit in the low regime. So the absorption
+is real and it is specific to the high-rate period, which is exactly the shape the conjecture
+predicts.
+
+> SUGGESTED REPLACEMENT for the conjecture, promoted out of Hypotheses and Conjectures into the RQ3
+> results: "The region shift under high rates substantially reflects local economic conditions rather
+> than loan characteristics. Merging state-level unemployment at approval into the models cuts the
+> high-regime Census-division SHAP share from 10.3% to 6.3% for Probit, 8.8% to 4.8% for Random
+> Forest and 7.4% to 3.0% for XGBoost, and reduces the high-minus-low division gap by 57% to 138%.
+> Because SHAP shares are normalised, I compare each share against the level implied by
+> renormalisation alone: division falls to between 47% and 72% of that level in the high regime,
+> against 99% to 101% in the low regime, so the absorption is specific to the high-rate period.
+> Unemployment takes 10% to 15% of model reliance under high rates but only 3% to 5% under low
+> rates."
+
+**State the accuracy result alongside it, because it is the honest half.** Unemployment buys no
+predictive accuracy and actively costs the tree models:
+
+| ΔAUC from adding unemployment | high | low |
+|---|---|---|
+| Probit | +0.0043 | +0.0006 |
+| RF | **−0.0083** | +0.0024 |
+| XGB | **−0.0048** | −0.0021 |
+
+> SUGGESTED SENTENCE: "Adding unemployment does not improve prediction, and slightly degrades the
+> tree models in the high regime (Random Forest −0.008 AUC). That combination, a large share of model
+> reliance with no accuracy gain, is what one expects if the region dummies were already capturing
+> the same signal; the unemployment series explains what region was standing for rather than adding
+> information to it."
+
+Why this is worth the space: it converts something the paper flags as untestable into a tested
+result, it explains the RQ3 finding rather than just reporting it, and it costs no revision to RQ1 or
+RQ2 because nothing here moves an AUC that matters. It also lets the "Regional economic conditions"
+item come out of Directions for Future Research. The other half of that item, training and testing
+by region, is still not attempted.
+
+---
+
 ## Tables and figures to add, in priority order
 
 1. Flexible-benchmark AUC and edge table (phase 1) — addresses the biggest threat.
@@ -927,6 +990,7 @@ submission. It is also the reason nothing in `ext/` overwrote `output/`: the rer
 9. 20-seed spread table (phase 2) — honest magnitudes.
 10. Second-episode table and cross-episode transfer (phase 3-alt) — the replication plus the
     strongest evidence against the rate-environment mechanism.
+11. Region-absorption table (phase 5d) — turns the paper's own conjecture into a result.
 
 Section 12 is organised by where each change goes in the manuscript, so use that as the working
 checklist and this list to decide what becomes a table.

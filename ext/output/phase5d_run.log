@@ -1,0 +1,79 @@
+--- phase 5d: local unemployment and the region shift ---
+  FRED gap interpolated for ['2025-10-01'] (affects the lookahead arm only)
+  FRED panel: 51 states, 1976-01-01 to 2026-10-01, 31,110 rows
+  high train 44,270/1,129 def  test 18,973/484 def  | UR imputed 409 train / 162 test (0.85%)
+       ur_imputed identical to division_other: yes, so dropped
+       base 47 cols | ur 50 | ur_fwd 51
+  low  train 44,270/737 def  test 114,813/1,911 def  | UR imputed 461 train / 1136 test (0.99%)
+       ur_imputed identical to division_other: yes, so dropped
+       base 49 cols | ur 52 | ur_fwd 53
+
+--- reusing cached tuning picks from phase5d_picks.json ---
+    high/base   : rf_leaf 50 | xgb {'max_depth': 2, 'learning_rate': 0.1, 'n_estimators': 200} | spline_df 3
+    high/ur     : rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3
+    high/ur_fwd : rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3
+    low/base    : rf_leaf 200 | xgb {'max_depth': 2, 'learning_rate': 0.03, 'n_estimators': 200} | spline_df 3
+    low/ur      : rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3
+    low/ur_fwd  : rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3
+
+--- fitting ---
+  high base    probit 0.7669 flex 0.7712 rf 0.7864 xgb 0.7842
+  high ur      probit 0.7712 flex 0.7765 rf 0.7781 xgb 0.7794
+  high ur_fwd  probit 0.7712 flex 0.7765 rf 0.7787 xgb 0.7803
+  low  base    probit 0.7758 flex 0.7813 rf 0.7858 xgb 0.7857
+  low  ur      probit 0.7764 flex 0.7824 rf 0.7882 xgb 0.7835
+  low  ur_fwd  probit 0.7779 flex 0.7838 rf 0.7877 xgb 0.7837
+
+--- check: base arm against the frozen AUCs ---
+  probit high 0.7669 vs frozen 0.767  OK
+  probit low  0.7758 vs frozen 0.776  OK
+  rf     high 0.7864 vs frozen 0.786  OK
+  rf     low  0.7858 vs frozen 0.786  OK
+
+--- paired bootstrap, 1,000 draws, seed 42 ---
+  high ur      probit       dAUC +0.0043 [-0.0018, +0.0100]
+  high ur      flex_probit  dAUC +0.0052 [-0.0001, +0.0103]
+  high ur      rf           dAUC -0.0083 [-0.0141, -0.0031]
+  high ur      xgb          dAUC -0.0048 [-0.0108, +0.0020]
+  high ur_fwd  probit       dAUC +0.0043 [-0.0019, +0.0100]
+  high ur_fwd  flex_probit  dAUC +0.0052 [-0.0001, +0.0103]
+  high ur_fwd  rf           dAUC -0.0078 [-0.0133, -0.0027]
+  high ur_fwd  xgb          dAUC -0.0039 [-0.0100, +0.0031]
+  low  ur      probit       dAUC +0.0006 [-0.0001, +0.0013]
+  low  ur      flex_probit  dAUC +0.0011 [+0.0003, +0.0019]
+  low  ur      rf           dAUC +0.0024 [+0.0009, +0.0038]
+  low  ur      xgb          dAUC -0.0021 [-0.0036, -0.0008]
+  low  ur_fwd  probit       dAUC +0.0021 [-0.0003, +0.0044]
+  low  ur_fwd  flex_probit  dAUC +0.0025 [+0.0004, +0.0045]
+  low  ur_fwd  rf           dAUC +0.0018 [+0.0000, +0.0037]
+  low  ur_fwd  xgb          dAUC -0.0020 [-0.0038, -0.0000]
+
+--- SHAP shares, base vs ur ---
+  high/base done in 55s
+  high/ur done in 11s
+  low/base done in 9s
+  low/ur done in 11s
+
+--- decision rules (PREREG addendum 5) ---
+  probit division high 10.3 -> 6.3 (fall +4.0 pp) | high-low gap +2.7 -> -1.0 (shrink 138%) | UR share 14.6 | D2 MET
+  rf     division high 8.8 -> 4.8 (fall +4.0 pp) | high-low gap +6.3 -> +2.7 (shrink 57%) | UR share 10.3 | D2 MET
+  xgb    division high 7.4 -> 3.0 (fall +4.4 pp) | high-low gap +5.2 -> +1.4 (shrink 74%) | UR share 14.1 | D2 MET
+  D1 high probit       dAUC +0.0043 not met
+  D1 high flex_probit  dAUC +0.0052 not met
+  D1 high rf           dAUC -0.0083 not met
+  D1 high xgb          dAUC -0.0048 not met
+  D1 low  probit       dAUC +0.0006 not met
+  D1 low  flex_probit  dAUC +0.0011 not met
+  D1 low  rf           dAUC +0.0024 MET
+  D1 low  xgb          dAUC -0.0021 not met
+
+--- secondary: fair matched design, AUC only, base vs ur ---
+  high base  (matched 43,000/1,129) probit 0.7669 rf 0.7873 xgb 0.7842
+  high ur    (matched 43,000/1,129) probit 0.7711 rf 0.7779 xgb 0.7786
+  low  base  (matched 43,000/1,129) probit 0.7817 rf 0.7860 xgb 0.7855
+  low  ur    (matched 43,000/1,129) probit 0.7821 rf 0.7884 xgb 0.7864
+
+REMINDER: the ur_fwd arm uses unemployment measured 36 months AFTER
+approval. It is not available at approval and is not a predictive gain.
+
+wrote ext/output/phase5d_*  (456s total)

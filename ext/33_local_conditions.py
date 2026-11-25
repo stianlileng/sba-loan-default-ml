@@ -481,6 +481,42 @@ def main():
             f"{' | D3 orthogonal' if d3 and uc > 0 else ''}")
     pd.DataFrame(dec).to_csv(OUT / "phase5d_decisions.csv", index=False)
 
+    # ---- D2 refinement: absorption beyond mechanical renormalisation -------
+    # SHAP shares sum to 100, so adding a group that takes s% of the total
+    # shrinks every other group by s% even if nothing was absorbed. The test
+    # that means something compares each group's actual share in the ur model
+    # against base * (100 - s) / 100. A ratio below 1 is absorption the
+    # renormalisation does not explain.
+    log("\n--- D2 refinement: is the fall more than renormalisation? ---")
+    sh = shp.pivot_table(index=["model", "regime", "group"], columns="arm",
+                         values="share_pct").fillna(0.0)
+    adj = []
+    for mdl in ("probit", "rf", "xgb"):
+        for r in ("high", "low"):
+            try:
+                s_ur = float(sh.loc[(mdl, r, "local_conditions"), "ur"])
+            except KeyError:
+                continue
+            log(f"  {mdl:6s} {r:4s}  local_conditions = {s_ur:.1f}% of the ur model")
+            for grp in ("division", "industry", "rate", "log_loan_amt",
+                        "program_terms", "business_age"):
+                if (mdl, r, grp) not in sh.index:
+                    continue
+                b = float(sh.loc[(mdl, r, grp), "base"])
+                a = float(sh.loc[(mdl, r, grp), "ur"])
+                exp = b * (100 - s_ur) / 100
+                ratio = a / exp if exp else np.nan
+                absorbed = bool(ratio < 0.85)
+                adj.append({"model": mdl, "regime": r, "group": grp,
+                            "share_base": b, "share_ur": a,
+                            "share_expected": exp, "ratio": ratio,
+                            "ur_share": s_ur, "absorbed": absorbed})
+                log(f"       {grp:14s} base {b:5.1f} expected {exp:5.1f} "
+                    f"actual {a:5.1f} ratio {ratio:.2f}"
+                    f"{'  <- absorbed' if absorbed else ''}")
+            log("")
+    pd.DataFrame(adj).to_csv(OUT / "phase5d_absorption.csv", index=False)
+
     d1 = []
     for r in erows:
         if r["arm"] != "ur":

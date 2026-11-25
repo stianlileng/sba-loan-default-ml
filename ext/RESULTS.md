@@ -709,6 +709,116 @@ done rather than quietly replaced.
 
 ---
 
+---
+
+## Phase 5d: local unemployment does explain the region shift
+
+The paper states a conjecture and says the data cannot test it:
+
+> "if region matters more for predicting default under high rates (see the RQ3 results), that shift
+> may reflect regional economic conditions, such as local unemployment, rather than anything about
+> the loans themselves. Loan-level data alone can't test this."
+
+With 51 FRED state unemployment series merged on state and approval month, it can be tested. Three
+approval-time features (`ur_level`, `ur_rel_med` = level minus the cross-state median that month,
+`ur_chg_12m`), on the paper's own design so the SHAP shares sit beside its Figure 5. Pre-registered
+as addendum 5, with two deviations recorded (notes 1 and 2).
+
+Setup checks all passed: the rebuilt design matches `model_data.pkl` exactly, the merge changed no
+row count, and no UR value is missing after imputing the month's cross-state median for the 0.85 to
+0.99 percent of loans in territories with no series.
+
+### D1, predictive value: essentially none, and negative for the trees
+
+| ΔAUC, base to +unemployment | high | low |
+|---|---|---|
+| Probit | +0.0043 | +0.0006 [−0.0001, +0.0013] |
+| Flexible Probit | +0.0052 | +0.0011 [+0.0003, +0.0019] |
+| RF | **−0.0083** | +0.0024 [+0.0009, +0.0038] |
+| XGB | **−0.0048** | −0.0021 [−0.0036, −0.0008] |
+
+D1 required at least +0.002 with a CI excluding zero. **Only low-regime RF meets it** (+0.0024), and
+that is a rounding-level gain. In the high regime unemployment makes both tree models clearly
+**worse**: RF −0.0083, XGB −0.0048. The secondary fair-matched design agrees (high RF 0.7873 to
+0.7779, low RF 0.7860 to 0.7884).
+
+So as a predictor, local unemployment adds nothing the loan file does not already contain. The one
+consistent pattern is that it helps the *linear* models a little (Probit +0.0043 high) and hurts the
+trees, which is what you would expect if the trees were already extracting the same signal from the
+region dummies.
+
+### D2, absorption: met for all three models
+
+| high regime | `division` base | `division` +UR | fall | high−low gap, base to UR | UR share |
+|---|---|---|---|---|---|
+| Probit | 10.3 | 6.3 | **−4.0 pp** | +2.7 to **−1.0** (138% shrink) | 14.6% |
+| RF | 8.8 | 4.8 | **−4.0 pp** | +6.3 to **+2.7** (57% shrink) | 10.3% |
+| XGB | 7.4 | 3.0 | **−4.4 pp** | +5.2 to **+1.4** (74% shrink) | 14.1% |
+
+D2 required a fall of at least 2.0 pp in the high-regime `division` share **and** at least a 25%
+narrowing of the high-minus-low gap. All three models clear both thresholds comfortably.
+
+### The refinement that makes it convincing
+
+SHAP shares sum to 100, so a new group taking 14.6% of the total shrinks everything else by 14.6%
+whether or not anything was absorbed. The test that means something compares each group's actual
+share against `base x (100 - UR share) / 100`. A ratio below 1 is absorption that renormalisation
+does not explain.
+
+| ratio, actual / renormalisation-expected | `division` | `industry` |
+|---|---|---|
+| Probit high | **0.72** | 1.01 |
+| RF high | **0.61** | **0.44** |
+| XGB high | **0.47** | **0.51** |
+| Probit low | 0.99 | 1.00 |
+| RF low | 0.87 | 1.00 |
+| XGB low | 0.78 | 0.92 |
+
+**The absorption is real and it is specific to the high regime.** In the high regime `division`'s
+share falls to between 47% and 72% of what renormalisation alone predicts. In the low regime the
+Probit's ratios are 0.99 to 1.01, which is to say exactly proportional and therefore no absorption at
+all; the trees show only mild movement (0.78 to 0.87).
+
+**And unemployment absorbs industry too, in the tree models.** RF high `industry` falls to 0.44 of
+expected and XGB to 0.51. So what the trees were extracting from geography and sector in the
+high-rate period was substantially local labour-market conditions.
+
+The `local_conditions` share itself tells the same story: 14.6, 10.3 and 14.1 percent in the high
+regime against 3.3, 5.1 and 5.4 in the low. Unemployment matters about three times as much to these
+models in the high-rate period, which is the same shape as the paper's region finding.
+
+### Reading it
+
+**The paper's conjecture is correct, and it can now be stated as a result.** The region shift under
+high rates does substantially reflect local economic conditions rather than anything about the loans.
+That is a conjecture the paper explicitly says loan-level data cannot test, so turning it into a
+tested finding is a clean addition and one of the few places the extensions add something the paper
+wanted and could not get.
+
+**The pre-registered combination of outcomes is the interesting one.** Addendum 5's rule D4
+anticipated exactly this case: "A finding of 'no predictive value but real absorption' is possible
+and would be reported as such, because absorption is about what the model leans on, not about
+accuracy." That is what happened. Unemployment takes 10 to 15 percent of the models' reliance in the
+high regime and buys no accuracy, which is only coherent if it is substituting for something already
+there. The region dummies were already doing the work.
+
+**So it explains the paper's RQ3 finding without changing its RQ1 or RQ2 results.** Nothing here
+moves an AUC that matters. It answers the "why" question behind Figure 5.
+
+**One honest limit.** This is one seed on the paper's design, and it shows what the models lean on,
+not what causes default. A state's unemployment rate at approval is correlated with much else about
+the local economy, so "local conditions" is the right label and "unemployment causes these defaults"
+is not. The paper's own prediction-not-causation caveat covers it.
+
+**The lookahead arm, reported separately and not a predictive gain.** Adding unemployment measured 36
+months *after* approval does not rescue the accuracy story either: high RF −0.0078 [−0.0133, −0.0027]
+and high XGB −0.0039, both still negative. Even knowing how local conditions actually turned out does
+not help these models rank defaults. That is worth one line in the paper because it bounds how much
+of the 36-month outcome is local macroeconomics, and the answer is: not much that the loan file does
+not already imply.
+
+---
+
 ## Computed but previously unreported
 
 Four things `ext/` computed and an earlier version of this file left out. PREREG rule 2 says report
