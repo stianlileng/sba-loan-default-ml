@@ -1,0 +1,5 @@
+rule,mean,sd,n_pos,n,verdict,min_high_auc,auc_probit,auc_flex_probit,auc_rf,auc_xgb,sd_high_rf_auc,max_gap,n_over_005
+D1,0.001822275708095955,0.006113231727188792,9.0,12.0,original reading survives,,,,,,,,
+D2,,,,,"base-rate artifact, rewrite phase 4",0.7592715459909757,0.7592715459909757,0.7600924563147905,0.7619147320228864,0.7642148335818201,,,
+D3,,,,,single draw not publishable,,,,,,0.03718185600666866,,
+D4,,,,16.0,,,,,,,,0.011578760232507479,3.0

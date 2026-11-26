@@ -1,0 +1,53 @@
+tag,what,value,cv_auc,sd
+time/high,rf_leaf,50,0.7886684966572128,0.011423064523161247
+time/high,rf_leaf,100,0.7843789181107461,0.010261090361836693
+time/high,rf_leaf,200,0.7759405873988986,0.009223741549131342
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.03}",0.7815918239422712,0.013244888028619206
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.1}",0.7855884230211931,0.015834966490714416
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.03}",0.7862916667318006,0.013683885873323075
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.1}",0.7841711851194628,0.01678483456279131
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.03}",0.7862358070235362,0.015052680067115118
+time/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.1}",0.7807734341581954,0.01620726493472475
+time/high,spline_df,3,0.7780101753365297,0.01667471241217982
+time/high,spline_df,4,0.7777331874818844,0.017188752536876278
+time/high,spline_df,5,0.7788203388695422,0.018165492323560475
+time/high,spline_df,6,0.7795976410909089,0.018451200609844978
+time/low,rf_leaf,50,0.7828937037861655,0.014814762759579301
+time/low,rf_leaf,100,0.7824970066773325,0.014455180650867198
+time/low,rf_leaf,200,0.7799444279393326,0.014013542736167126
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.03}",0.7768958227208528,0.01736168732319219
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.1}",0.772905208346976,0.019245472555442886
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.03}",0.7768373004193064,0.018384221012782444
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.1}",0.7653000663804197,0.017850891177904154
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.03}",0.7732608226622615,0.019437755310298843
+time/low,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.1}",0.7557799561461859,0.015432699889421881
+time/low,spline_df,3,0.7714347062752588,0.017264383240558682
+time/low,spline_df,4,0.7696831730805684,0.018762273470046553
+time/low,spline_df,5,0.7690412888968237,0.01964171425866945
+time/low,spline_df,6,0.76796417525258,0.019354097468290206
+lender/high,rf_leaf,50,0.7996713835307472,0.016847351647838363
+lender/high,rf_leaf,100,0.7941390691709868,0.01593775270740151
+lender/high,rf_leaf,200,0.7867866550146582,0.014936116831854028
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.03}",0.7894534504505198,0.018133783892458098
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.1}",0.7940533587582357,0.017855586206795036
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.03}",0.7932245404053482,0.018076709356464077
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.1}",0.7943962126679965,0.016816170182078965
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.03}",0.7945508548730338,0.017079119242315755
+lender/high,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.1}",0.7937143874579464,0.015411142851006891
+lender/high,spline_df,3,0.7881197775134549,0.016208571257367778
+lender/high,spline_df,4,0.7894054292835296,0.016142616435054262
+lender/high,spline_df,5,0.7887313090034553,0.01650850945527518
+lender/high,spline_df,6,0.7908386604061639,0.016606869036775967
+lender/low,rf_leaf,50,0.7958133277133765,0.023389090898580087
+lender/low,rf_leaf,100,0.7952006285837783,0.022315960491418107
+lender/low,rf_leaf,200,0.7918262242930187,0.02142266425882212
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.03}",0.7907160274926716,0.0233148278278167
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 200, ""learning_rate"": 0.1}",0.7872768856829548,0.023505840776374975
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.03}",0.7908053467877062,0.022471260225537266
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 400, ""learning_rate"": 0.1}",0.7785776564638611,0.020218561428018814
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.03}",0.7861921308965479,0.021562401767696478
+lender/low,xgb,"{""max_depth"": 2, ""n_estimators"": 800, ""learning_rate"": 0.1}",0.7687812379273226,0.021285285187646406
+lender/low,spline_df,3,0.7895719993472703,0.022174374863850037
+lender/low,spline_df,4,0.7896869286104725,0.022983869229549012
+lender/low,spline_df,5,0.7878871491745232,0.023420824725985598
+lender/low,spline_df,6,0.7876833276445179,0.023105085144901463

@@ -29,7 +29,8 @@ about +0.012 AUC with all 20 of 20 seeds positive on a fully matched design. Thr
 change. First, "ML beats Probit" is regime-specific: in the low-rate regime the advantage vanishes
 against a flexible benchmark. Second, the regime difference (RQ2) is directional but not
 statistically established (DeLong p = 0.073). Third, and most seriously, the advantage does not
-survive holding out whole lenders, which is the setting closest to deployment. The paper should also
+survive holding out whole lenders, which is the setting closest to deployment, though accuracy itself
+does hold up there. The paper should also
 lead with PR-AUC rather than AUC, where the gain is 20% relative rather than 1.6%. One genuinely
 new result cuts both ways: on a rate-free specification the central claim replicates in a second
 hiking cycle (2004-06, RF over a flexible Probit +0.0217), but the two high-rate episodes differ
@@ -46,7 +47,7 @@ from each other more than 2022-23 differs from the low regime, and a model train
 | 2 | Probit AUC 0.767/0.776; RF 0.786/0.786; XGB 0.784/0.786 | **Holds exactly** |
 | 3 | RF−Probit high +0.020 [0.011, 0.029], low +0.010 [0.005, 0.016] | **Holds for this split; overstates the average split by 20-30%; CIs too narrow by 1.3-1.8x** |
 | 4 | RF−Probit high−low +0.009 [−0.0004, 0.021] | **Point estimate is fine (+0.0088 on the fair design) but it is not significant: DeLong p = 0.073** |
-| 5 | RF and XGB beat the Probit at predicting 3-year default | **Holds in the high regime. Fails in the low regime against a flexible benchmark. Fails under a lender split** |
+| 5 | RF and XGB beat the Probit at predicting 3-year default | **Holds in the high regime on AUC. Fails in the low regime against a flexible benchmark on AUC, but holds on PR-AUC. Fails on held-out lenders** |
 | 6 | Robustness (low = 2010-15): RF high−low +0.012 [0.001, 0.024] | **Reproduces exactly, but it is not independent confirmation — see item 12** |
 | 7 | Out-of-time drops: Probit −0.037, RF −0.049, XGB −0.041 to −0.043 | **Holds exactly** |
 | 8 | `term` dropped for leakage | **Holds, and now has direct evidence: `term` alone scores AUC 0.8244** |
@@ -56,6 +57,8 @@ from each other more than 2022-23 differs from the low regime, and a model train
 | 12 | (new) The 2010-15 spec is a robustness check | **It is a different average over a very heterogeneous low regime, not a confirmation** |
 | 13 | (new) The ML advantage is about the rate environment | **Not supported. The two hiking cycles differ from each other by more than 2022-23 differs from the low regime** |
 | 14 | (new) The ML advantage would transfer to another high-rate period | **Fails. Trained on 2004-06 and tested on 2022-23, RF is significantly worse than the Probit: −0.0240 [−0.035, −0.013]** |
+| 15 | (new) The ML advantage survives on lenders not seen in training | **Fails for RF: +0.0018 over a flexible Probit across 12 stratified draws, 9/12 positive, CI spanning zero. But overall accuracy does hold up (0.759 to 0.764)** |
+| 16 | (new) A single train/test split is enough to quote a lender-split magnitude | **No. Across-draw AUC SD is 0.034 to 0.068, several times any model difference** |
 
 ---
 
@@ -93,49 +96,56 @@ visible nothing was tuned on test.
 
 ---
 
-## 2. Must change: the single most serious problem is the lender split
+## 2. Must change: on unseen lenders the ML edge goes, but performance does not collapse
 
-Holding out whole lenders, so no lender appears in both train and test, collapses high-regime
-performance.
+**This section was rewritten on 2026-11-25.** An earlier version said holding out whole lenders
+collapses high-regime AUC from about 0.77 to 0.67-0.70, a drop of 0.09, and called it the single most
+serious problem found. That number was an artifact. `GroupShuffleSplit` keeps lenders disjoint but
+does not balance the outcome, so it trained the high regime at a 3.09% default rate and tested at
+1.58%. With a stratified group split over 12 draws (phase 4R), the drop is about **0.01 to 0.02**.
+The ML-edge conclusion survives; the collapse does not.
 
-| lender split, high regime | AUC |
-|---|---|
-| Probit | **0.6723** |
-| Flexible Probit | **0.6885** |
-| RF | **0.6860** |
-| XGB | **0.6971** |
-| (random split, for reference) | 0.767 to 0.786 |
+| lender split, high regime | one unstratified draw (as first reported) | 12 stratified draws | random split |
+|---|---|---|---|
+| Probit | 0.6723 | **0.7593** (sd .041) | 0.7669 |
+| Flexible Probit | 0.6885 | **0.7601** (sd .034) | 0.7741 |
+| RF | 0.6860 | **0.7619** (sd .037) | 0.7864 |
+| XGB | 0.6971 | **0.7642** (sd .039) | 0.7842 |
 
-| lender split edges (lender-clustered bootstrap) | high | low |
+Edges over the 12 stratified draws, which is the number to use:
+
+| contrast | high: mean (n positive) | low: mean (n positive) |
 |---|---|---|
-| **RF − Flex Probit** | **−0.0025 [−0.020, +0.019]** | −0.0017 [−0.018, +0.006] |
-| RF − Probit | +0.0137 [−0.001, +0.041] | −0.0004 [−0.012, +0.007] |
-| XGB − Probit | +0.0248 [+0.005, +0.052] | +0.0030 [−0.004, +0.012] |
+| **RF − Flex Probit** | **+0.0018 (9/12)** | **−0.0007 (4/12)** |
+| RF − Probit | +0.0026 (7/12) | +0.0049 (9/12) |
+| XGB − Flex Probit | +0.0041 (8/12) | +0.0016 (6/12) |
+| XGB − Probit | +0.0049 (9/12) | +0.0072 (8/12) |
 
-**Under a lender split Random Forest, the paper's headline model, has no measurable advantage.** Only
-XGBoost keeps one. Lender identity is not a feature, so one mechanism is that lender correlates with
-the observables the models do use (processing method, loan size, state, industry) and with unobserved
-default propensity; a random split lets the model exploit what a given lender's loans look like, and
-that is worthless on new lenders.
+Lender-clustered CI on one draw, for comparability with the paper's intervals: RF − Flex Probit high
+−0.0071 [−0.0171, +0.0115].
 
-**Three fair caveats, and they matter for how hard this can be pushed.** First, the clustered CIs are
-wide (465 lenders, 357 defaults in the high test), so this is "not demonstrable" rather than
-"demonstrably zero". Second, the split does not stratify on the outcome: the high regime trains at a
-3.09% default rate and tests at 1.58%, so train and test are not the same prediction problem and part
-of the collapse is a population shift rather than lender novelty. Third, it is a single lender draw
-(`n_splits=1`), so the magnitude is not separated from draw-to-draw noise. The second and third were
-found by the `ext/` audit after an earlier version of this section asserted the mechanism outright.
+**Under a lender split Random Forest, the paper's headline model, has no measurable advantage.** Mean
++0.0018 over a flexible Probit across 12 stratified draws, positive in 9 of 12, with a clustered CI
+spanning zero. In the low regime it is slightly negative (−0.0007, 4 of 12). XGBoost retains a small
+edge (+0.0041 high, 8 of 12) but nothing that clears the draw-to-draw noise. Honest hyperparameter
+tuning on the split's own training data makes this worse, not better: RF − Probit high falls from
++0.0137 to +0.0021 (phase 4R Part A).
 
-**So state it as a bound, not a mechanism.** The defensible claim is that the paper's advantage is
-not shown to survive on unseen lenders, and that a stratified group split repeated over many lender
-draws is needed before the size of the collapse is quoted. That run has not been done.
+**But performance itself holds up, and that correction matters.** High-regime AUC on unseen lenders
+averages 0.759 to 0.764, against 0.767 to 0.786 on a random split. So the models still work on
+lenders they have not seen; what they lose is the ML advantage over a linear benchmark.
 
-**And report the other direction too.** Under event matching, the same lender split gives a
-*significant positive* regime difference against the plain Probit: RF high−low +0.0194
-[+0.002, +0.047] and XGB +0.0285 [+0.008, +0.055]. Against the flexible Probit it is zero
-(+0.0000 and +0.0091). So the lender split damages the "ML beats Probit" claim while leaving the
-"bigger in the high regime" claim intact, which is the opposite of what the random-split results
-show.
+**The variance is the headline number, not the mean.** The across-draw SD of high-regime AUC is
+0.034 to 0.041, and the range runs 0.711 to 0.821. In the low regime it is wider: 0.673 to 0.856.
+**Which lenders you hold out matters several times more than which model you use.** That is the most
+actionable thing in this section for anyone deciding whether to deploy one of these models, and it
+means no single lender-split number should be quoted as a magnitude.
+
+**Suggested framing, replacing the earlier "collapse" language.** State that the advantage is
+demonstrated for ranking loans within the lender population seen in training; that on held-out
+lenders the models retain most of their accuracy but the ML-over-Probit advantage is not detectable;
+and that lender composition induces AUC swings of 0.03 to 0.07, far larger than any model
+difference.
 
 **Suggested addition.** A robustness subsection reporting both harder splits, and a sentence in the
 conclusion that the gains are demonstrated for ranking loans within the lender population observed
@@ -402,7 +412,7 @@ describing the regime as the cause and describe it as the setting.
 
 Crossing from 2004-06 to 2022-23, RF loses 0.058 AUC against the Probit's 0.025, and ends up
 significantly *worse* than the Probit. This is the third independent sign of the same thing: the
-paper's own out-of-time drop (RF −0.049 against Probit −0.037), the lender split in section 2, and
+paper's own out-of-time drop (RF −0.049 against Probit −0.037), the held-out-lender result in section 2, and
 now cross-episode transfer. All three say the ML advantage is built from structure specific to the
 sample it was fit on.
 
@@ -466,7 +476,7 @@ comparisons.
 > ADD, after the out-of-time sentence: "On a specification that excludes the interest rate, which lets
 > me add the 2004-06 tightening cycle, the ML advantage replicates (+0.022 AUC over a flexible
 > Probit). But a model trained on 2004-06 performs significantly worse than a Probit on 2022-23
-> loans, and the advantage also disappears when whole lenders are held out."
+> loans, and the Random Forest advantage also disappears when whole lenders are held out."
 
 Why: phase 3-alt and phase 4. Both are new results and both belong in the abstract, the first because
 it strengthens the paper and the second because it bounds it.
@@ -485,8 +495,8 @@ it strengthens the paper and the second because it bounds it.
 > the low-rate advantage does not survive."
 
 > ADD as a fifth result: "Fifth, the advantage is local. It disappears when whole lenders are held out
-> of training, and a model trained on the 2004-06 hiking cycle does significantly worse than a Probit
-> on 2022-23 loans."
+> of training, even though overall accuracy there does not, and a model trained on the 2004-06 hiking
+> cycle does significantly worse than a Probit on 2022-23 loans."
 
 ---
 
@@ -665,9 +675,10 @@ mechanism and it is the more likely one.
 
 > NEW: "The bigger takeaway is that which sample a model is trained on matters far more than which
 > model is used. Three independent checks say so. Out of time, Random Forest loses more than Probit
-> (-0.049 against -0.037). Holding out whole lenders, high-regime AUC falls from about 0.77 to 0.67
-> to 0.70 and the Random Forest advantage over a flexible Probit disappears entirely (-0.003
-> [-0.020, +0.019]). Training on the 2004-06 hiking cycle and testing on 2022-23, Random Forest is
+> (-0.049 against -0.037). Holding out whole lenders, the Random Forest advantage over a flexible
+> Probit disappears (+0.002 on average across twelve stratified lender draws, positive in nine of
+> twelve, with a cluster-robust interval spanning zero), although overall accuracy holds up at 0.759
+> to 0.764. Training on the 2004-06 hiking cycle and testing on 2022-23, Random Forest is
 > significantly worse than Probit (-0.024 [-0.035, -0.013]). The flexible machine learning models gain
 > the most from structure specific to their training sample and lose the most when it changes."
 
@@ -729,12 +740,17 @@ paper's future-research section states the opposite (see 12.10).
 **[P2] Add the lender limitation, which is the most serious one found.**
 
 > ADD: "Held-out lenders. The 70/30 split is random, so a model can learn from other loans made by the
-> same lender as a test loan. Holding out whole lenders instead, high-regime AUC falls from about 0.77
-> to between 0.67 and 0.70 for every model, and the Random Forest advantage over a flexible Probit
-> disappears (-0.003, 95% CI [-0.020, +0.019] with the bootstrap clustered by lender). Lender identity
-> is not a feature, so the mechanism is that lender correlates with the characteristics the models do
-> use and with unobserved default propensity. Since deployment means scoring loans from lenders not in
-> the training data, the random-split results should be read as an upper bound."
+> same lender as a test loan. Holding out whole lenders instead, using a stratified group split
+> repeated over twelve draws, overall accuracy holds up: high-regime AUC averages 0.759 to 0.764
+> against 0.767 to 0.786 on a random split. What does not hold up is the ML advantage. Random Forest
+> beats a flexible Probit by only +0.002 on average, positive in nine of twelve draws, with a
+> lender-clustered interval spanning zero. Two further points matter. Lender composition is a large
+> source of variance in its own right: AUC ranges from 0.711 to 0.821 across draws in the high regime
+> and 0.673 to 0.856 in the low, so which lenders are held out matters several times more than which
+> model is used. And re-tuning hyperparameters on each split's own training data lowers the tree
+> models further, so these figures are if anything generous to them. Since deployment means scoring
+> loans from lenders not in the training data, the random-split ML advantage should be read as an
+> upper bound."
 
 Why: phase 4. This is the most serious problem the extensions found and it currently has no place in
 the paper at all.
@@ -765,8 +781,9 @@ design. Caught by the `ext/` audit. Nothing else in this file or in `RESULTS.md`
 
 > NEW: "Application data only. There is no credit history or firm financial data. On a random split
 > this appears to cap AUC around 0.79 for any model, but that ceiling is partly an artifact of the
-> split: holding out whole lenders, no model exceeds 0.70 in the high regime, so the achievable
-> accuracy on genuinely new lenders is lower than the main results suggest."
+> split: holding out whole lenders, high-regime AUC averages about 0.76 and varies from 0.71 to 0.82
+> depending on which lenders are held out, so the achievable accuracy on genuinely new lenders is
+> both somewhat lower and far more variable than the main results suggest."
 
 Why: phase 4. As written, 0.79 reads as a data limit; it is a data limit under a favourable split.
 
@@ -830,7 +847,7 @@ done, so this section needs rewriting anyway.
 > evidence is directional and bounded rather than conclusive. Two further bounds matter. The advantage
 > is specific to the plain Probit benchmark in the low regime: against a Probit with splines on rate
 > and loan size, the low-rate advantage disappears. And it is specific to the random split: holding
-> out whole lenders, it disappears in both regimes."
+> out whole lenders, it disappears in both regimes, although overall accuracy there holds up."
 
 **[P3] The strongest available closing sentence.**
 
@@ -991,6 +1008,8 @@ by region, is still not attempted.
 10. Second-episode table and cross-episode transfer (phase 3-alt) — the replication plus the
     strongest evidence against the rate-environment mechanism.
 11. Region-absorption table (phase 5d) — turns the paper's own conjecture into a result.
+12. Stratified lender-draw table (phase 4R) — replaces the single-draw lender result and gives the
+    draw-to-draw variance, which is the more useful number.
 
 Section 12 is organised by where each change goes in the manuscript, so use that as the working
 checklist and this list to decide what becomes a table.

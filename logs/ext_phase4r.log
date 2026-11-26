@@ -13,8 +13,75 @@ frozen: rf_leaf {'high': 50, 'low': 200} | xgb {'high': {'max_depth': 2, 'learni
   low  pool 382,709 loans, 6,371 defaults, 3,080 lenders
 
 === Part A: retuned on each split's own training set ===
-  retuning time/high on 44,270 training loans
-    time/high: rf_leaf 100 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (160s)
+size-matched to the high training set, exactly as phase 4 does, so the
+hyperparameters are the only thing that changes versus phase 4
+  retuning time/high on 44,270 training loans (1,042 defaults) after matching
+    time/high: rf_leaf 100 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (144s)
     frozen   probit 0.7705  flex_probit 0.7762  rf 0.7866  xgb 0.7739
+             reproduces phase 4 exactly
     retuned  probit 0.7705  flex_probit 0.7768  rf 0.7824  xgb 0.7690
-  retuning time/low on 267,896 training loans
+  retuning time/low on 44,270 training loans (835 defaults) after matching
+    time/low: rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (189s)
+    frozen   probit 0.7655  flex_probit 0.7775  rf 0.7802  xgb 0.7855
+             reproduces phase 4 exactly
+    retuned  probit 0.7655  flex_probit 0.7775  rf 0.7802  xgb 0.7855
+  retuning lender/high on 40,591 training loans (1,256 defaults) after matching
+    lender/high: rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (147s)
+    frozen   probit 0.6723  flex_probit 0.6885  rf 0.6860  xgb 0.6971
+             reproduces phase 4 exactly
+    retuned  probit 0.6723  flex_probit 0.6831  rf 0.6744  xgb 0.6941
+  retuning lender/low on 40,591 training loans (752 defaults) after matching
+    lender/low: rf_leaf 200 | xgb {'max_depth': 2, 'n_estimators': 200, 'learning_rate': 0.03} | spline_df 3 (131s)
+    frozen   probit 0.7554  flex_probit 0.7566  rf 0.7550  xgb 0.7583
+             reproduces phase 4 exactly
+    retuned  probit 0.7554  flex_probit 0.7566  rf 0.7550  xgb 0.7583
+
+=== Part B: StratifiedGroupKFold lender split, 12 draws, frozen hyperparameters ===
+low training sets size-matched to the high draw of the same label, as in
+phase 4 and Part A, so stratification is the only change versus phase 4
+  high draw   1.0 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.7260  flex_probit 0.7362  rf 0.7281  xgb 0.7303
+  high draw   1.1 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.8154  flex_probit 0.8025  rf 0.8046  xgb 0.8067
+  high draw   1.2 | train 2.552% test 2.547% (gap +0.00 pp) | probit 0.7416  flex_probit 0.7481  rf 0.7516  xgb 0.7552
+  high draw   2.0 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.7115  flex_probit 0.7170  rf 0.7186  xgb 0.7112
+  high draw   2.1 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.8132  flex_probit 0.8061  rf 0.8089  xgb 0.8137
+  high draw   2.2 | train 2.552% test 2.547% (gap +0.00 pp) | probit 0.7445  flex_probit 0.7495  rf 0.7571  xgb 0.7632
+  high draw   3.0 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.7235  flex_probit 0.7317  rf 0.7243  xgb 0.7266
+  high draw   3.1 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.8058  flex_probit 0.7965  rf 0.8023  xgb 0.8049
+  high draw   3.2 | train 2.552% test 2.547% (gap +0.00 pp) | probit 0.7505  flex_probit 0.7536  rf 0.7636  xgb 0.7627
+  high draw  42.0 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.7198  flex_probit 0.7243  rf 0.7172  xgb 0.7212
+       clustered bootstrap: 0 draws dropped, median resampled n 19,648
+       rf   - probit       -0.0025 [-0.0114, +0.0129]
+       rf   - flex_probit  -0.0071 [-0.0171, +0.0115]
+       xgb  - probit       +0.0014 [-0.0170, +0.0209]
+       xgb  - flex_probit  -0.0031 [-0.0116, +0.0098]
+  high draw  42.1 | train 2.550% test 2.552% (gap -0.00 pp) | probit 0.8180  flex_probit 0.8100  rf 0.8155  xgb 0.8205
+  high draw  42.2 | train 2.552% test 2.547% (gap +0.00 pp) | probit 0.7415  flex_probit 0.7456  rf 0.7512  xgb 0.7544
+  low  draw   1.0 | train 1.679% test 1.636% (gap +0.04 pp) | probit 0.7581  flex_probit 0.7606  rf 0.7592  xgb 0.7616
+  low  draw   1.1 | train 1.637% test 1.723% (gap -0.09 pp) | probit 0.8561  flex_probit 0.8571  rf 0.8534  xgb 0.8518
+  low  draw   1.2 | train 1.679% test 1.636% (gap +0.04 pp) | probit 0.6727  flex_probit 0.6915  rf 0.6909  xgb 0.7020
+  low  draw   2.0 | train 1.679% test 1.636% (gap +0.04 pp) | probit 0.7521  flex_probit 0.7516  rf 0.7585  xgb 0.7605
+  low  draw   2.1 | train 1.637% test 1.722% (gap -0.09 pp) | probit 0.8549  flex_probit 0.8554  rf 0.8543  xgb 0.8522
+  low  draw   2.2 | train 1.679% test 1.636% (gap +0.04 pp) | probit 0.6900  flex_probit 0.7011  rf 0.6979  xgb 0.7037
+  low  draw   3.0 | train 1.679% test 1.637% (gap +0.04 pp) | probit 0.7535  flex_probit 0.7579  rf 0.7615  xgb 0.7555
+  low  draw   3.1 | train 1.637% test 1.719% (gap -0.08 pp) | probit 0.8544  flex_probit 0.8556  rf 0.8549  xgb 0.8522
+  low  draw   3.2 | train 1.679% test 1.638% (gap +0.04 pp) | probit 0.6961  flex_probit 0.7089  rf 0.6974  xgb 0.7071
+  low  draw  42.0 | train 1.679% test 1.634% (gap +0.05 pp) | probit 0.7588  flex_probit 0.7588  rf 0.7640  xgb 0.7649
+       clustered bootstrap: 0 draws dropped, median resampled n 123,169
+       rf   - probit       +0.0052 [-0.0022, +0.0154]
+       rf   - flex_probit  +0.0052 [-0.0026, +0.0132]
+       xgb  - probit       +0.0062 [-0.0009, +0.0138]
+       xgb  - flex_probit  +0.0061 [-0.0012, +0.0133]
+  low  draw  42.1 | train 1.634% test 1.725% (gap -0.09 pp) | probit 0.8563  flex_probit 0.8553  rf 0.8515  xgb 0.8444
+  low  draw  42.2 | train 1.679% test 1.635% (gap +0.04 pp) | probit 0.6725  flex_probit 0.6890  rf 0.6908  xgb 0.7060
+
+=== decision rules (PREREG addendum 6) ===
+  D1 RF-FlexProbit high over 12 stratified draws: mean +0.0018, sd 0.0061, 9/12 positive -> original reading SURVIVES
+  D2 mean high-regime AUC across draws: probit 0.7593, flex_probit 0.7601, rf 0.7619, xgb 0.7642
+     min across models 0.7593 -> base-rate artifact, rewrite phase 4
+  D3 across-draw SD of high-regime RF AUC: 0.0372 -> single draw NOT publishable
+  D4 frozen vs retuned edges: max |gap| 0.0116 (3 of 16 exceed 0.005)
+     ('lender', 'high', 'rf', 'flex_probit'): frozen -0.0025 retuned -0.0087
+     ('lender', 'high', 'rf', 'probit'): frozen +0.0137 retuned +0.0021
+     ('time', 'high', 'xgb', 'flex_probit'): frozen -0.0023 retuned -0.0078
+
+wrote ext/output/phase4r_*  (838s total)

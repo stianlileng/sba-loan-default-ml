@@ -398,6 +398,13 @@ phase 3-alt at the end of this file.
 
 ## Phase 4: the harder splits are where the paper is most exposed
 
+> **Superseded in part by phase 4R below.** The lender-split AUC collapse reported here, from about
+> 0.77 to 0.67-0.70, is substantially an artifact of `GroupShuffleSplit` not balancing the outcome:
+> it trained the high regime at a 3.09% default rate and tested at 1.58%. With a stratified group
+> split over 12 draws the collapse is about 0.01 to 0.02, not 0.09. The conclusion that Random Forest
+> keeps no measurable edge on unseen lenders does survive, on better evidence. Read this section with
+> phase 4R.
+
 A random 70/30 split lets a model learn from loans approved next to the test loans and from the same
 lenders. Two harder splits, each inside each regime, with the paper's frozen hyperparameters so the
 split is the only thing changing.
@@ -470,27 +477,27 @@ below turns on.
 
 ### Reading it
 
-**Holding out whole lenders collapses high-regime performance from about 0.77 to 0.67 to 0.70.** That
-is a drop of roughly 0.09 AUC, far too large to be explained by the slightly smaller training set.
-Two mechanisms are consistent with it and this run cannot separate them. One is that lender
+**On this single unstratified draw, high-regime performance falls from about 0.77 to 0.67 to 0.70.**
+Two mechanisms are consistent with that and this run cannot separate them. One is that lender
 correlates with the observables the models do use (processing method, loan size, state, industry) and
 with unobserved default propensity, so under a random split the model exploits what a given lender's
 loans look like and that is worthless on unseen lenders. The other is the base-rate gap noted above:
 the high-regime model is fit at 3.09% and scored at 1.58%, so train and test are not the same
-prediction problem. An earlier version of this section asserted only the first mechanism, which went
-past the evidence. The low regime is far less affected (0.776 to about 0.755), which fits both
-stories: it pools many more lenders over many more years and its base-rate gap is much smaller
-(1.85% against 1.31%).
+prediction problem.
 
-**What would settle it:** a stratified group split, repeated over many lender draws. Until that is
-run, the size of the collapse should be treated as indicative.
+**Phase 4R ran the stratified version and the answer is the second mechanism.** With the outcome
+balanced and 12 draws, high-regime AUC averages 0.759 to 0.764, so holding out lenders costs about
+0.01 to 0.02 rather than 0.09. **The drop reported in this section is therefore mostly the
+unstratified split, not lender novelty, and should not be quoted.** The low regime was always far
+less affected (0.776 to about 0.755), which fits: its base-rate gap is much smaller (1.85% against
+1.31%).
 
-**Under a lender split Random Forest loses its advantage entirely.** RF minus Flex Probit in the high
-regime is **−0.0025 [−0.020, +0.019]**, and RF minus Probit in the low regime is −0.0004. Only
-XGBoost keeps an edge (+0.0248 over the plain Probit, +0.0086 over the flexible one, the latter not
-significant). Since the paper's headline model is Random Forest, this is the most serious robustness
-problem found, with the caveat that it rests on one unstratified lender draw and so needs the
-repeated stratified version before it is quoted as a settled fact.
+**Under a lender split Random Forest loses its advantage entirely, and this part does hold.** RF
+minus Flex Probit in the high regime is **−0.0025 [−0.020, +0.019]** here, and phase 4R puts it at
++0.0018 across 12 stratified draws with 9 of 12 positive and a clustered CI spanning zero. So the
+conclusion survives the correction on much better evidence, while the magnitude of the accuracy loss
+does not. Since the paper's headline model is Random Forest, the vanishing edge is still the most
+serious robustness problem found; the collapse in the level is not a finding at all.
 
 **Under a time split the regime ordering does not survive, and for XGBoost it reverses
 significantly.** RF minus Probit high−low falls to +0.0015 and its CI straddles zero. XGB minus
@@ -505,6 +512,114 @@ not have that excuse: those CIs are tight and some exclude zero on the wrong sid
 **What this means for the paper.** The random-split edges are the most favourable of the three split
 designs. Any claim that the ML advantage would survive deployment on new lenders, or forward in time,
 is not supported by what is here. This needs to be a prominent caveat, not a footnote.
+
+---
+
+---
+
+## Phase 4R: the lender-split collapse was mostly an artifact, the vanishing edge was not
+
+Two problems with phase 4, pre-registered as addendum 6 and fixed here. Part A runs the secondary
+retune PREREG section 4 promised and never ran. Part B replaces the single unstratified lender draw
+with 12 stratified ones. **Every frozen-arm AUC reproduces phase 4 exactly**, asserted in code to
+1e-6, so in each part only the one intended thing changes.
+
+### Part A: the retune makes the harder splits worse for the trees, not better
+
+The frozen hyperparameters were cross-validated on the paper's random 70%, which overlaps most of the
+time split's test rows. Retuning on each split's own training set:
+
+| split / regime | retuned picks vs frozen | effect |
+|---|---|---|
+| time / high | leaf 100 vs 50, lr 0.03 vs 0.1, df 3 vs 6 | RF 0.7866 to **0.7824**, XGB 0.7739 to **0.7690** |
+| time / low | identical | none |
+| lender / high | leaf 200 vs 50, lr 0.03 vs 0.1, df 3 vs 6 | RF 0.6860 to **0.6744**, XGB 0.6971 to 0.6941 |
+| lender / low | identical | none |
+
+| contrast, largest gaps | frozen | retuned | gap |
+|---|---|---|---|
+| lender, RF − Probit | +0.0137 | **+0.0021** | 0.0116 |
+| lender, RF − Flex Probit | −0.0025 | **−0.0087** | 0.0062 |
+| time, XGB − Flex Probit | −0.0023 | **−0.0078** | 0.0055 |
+
+D4 fires: 3 of 16 gaps exceed 0.005. **The retune only bites in the high regime**, because both
+low-regime splits re-derive picks identical to the frozen ones. And it bites against the paper: RF's
+apparent edge over the plain Probit under a lender split nearly vanishes, +0.0137 to +0.0021. So
+phase 4's caveat was understated, not overstated.
+
+### Part B: stratification, and D2 overturns the headline number
+
+`GroupShuffleSplit` keeps lenders disjoint but does not balance the outcome, so phase 4's high regime
+trained at 3.09% default and tested at 1.58%. `StratifiedGroupKFold` does both. Realised gaps across
+all 12 draws: **at most 0.09 pp**, against 1.52 pp before.
+
+Mean AUC over 12 stratified draws, against phase 4's single unstratified draw:
+
+| high regime | phase 4, one unstratified draw | phase 4R, 12 stratified draws | random split (the paper) |
+|---|---|---|---|
+| Probit | 0.6723 | **0.7593** (sd .0414) | 0.7669 |
+| Flex Probit | 0.6885 | **0.7601** (sd .0340) | 0.7741 |
+| RF | 0.6860 | **0.7619** (sd .0372) | 0.7864 |
+| XGB | 0.6971 | **0.7642** (sd .0387) | 0.7842 |
+
+**D2 is met and it means phase 4's headline must be rewritten.** Minimum mean high-regime AUC across
+models is 0.7593, well above the 0.74 threshold fixed in advance. Holding out whole lenders costs
+about **0.008 to 0.022 AUC**, not the 0.09 phase 4 reported. The collapse to 0.67-0.70 was
+substantially the unstratified split handing the model a 3.09% training population and a 1.58% test
+population, not lender novelty.
+
+**D3: one draw was never enough.** The across-draw SD of high-regime RF AUC is **0.0372**, and the
+range runs 0.7172 to 0.8155. In the low regime it is wider still, 0.6725 to 0.8563. Draw-to-draw
+variation is four to ten times any model difference, so a single lender draw is not a publishable
+magnitude in either regime. The pattern is systematic rather than noise: the middle fold of every
+seed scores far higher than the other two, which means some lenders are simply much easier to rank
+than others.
+
+### Part B edges: D1 survives
+
+| high regime, 12 draws | mean | sd | n positive |
+|---|---|---|---|
+| RF − Probit | +0.0026 | .0077 | 7/12 |
+| **RF − Flex Probit** | **+0.0018** | .0061 | **9/12** |
+| XGB − Probit | +0.0049 | .0078 | 9/12 |
+| XGB − Flex Probit | +0.0041 | .0071 | 8/12 |
+
+| low regime, 12 draws | mean | sd | n positive |
+|---|---|---|---|
+| RF − Probit | +0.0049 | .0074 | 9/12 |
+| **RF − Flex Probit** | **−0.0007** | .0048 | **4/12** |
+| XGB − Flex Probit | +0.0016 | .0078 | 6/12 |
+
+D1 required the mean below +0.005 **and** fewer than 10 of 12 positive for the original reading to
+stand. RF − Flex Probit high is +0.0018 with 9 of 12 positive, so **the original reading survives**,
+though 9 of 12 is one draw short of overturning it and should be described that way rather than as a
+clean null. The lender-clustered CI on draw 42.0 says the same: RF − Flex Probit high −0.0071
+[−0.0171, +0.0115].
+
+### Reading it
+
+**The mechanism claim was wrong and the conclusion was right.** Phase 4 said holding out lenders
+collapses high-regime AUC by 0.09 and attributed it to lender novelty. The collapse is really about
+0.01 to 0.02 once the outcome is balanced, so most of that number was the base-rate gap. But the
+thing the paper actually cares about, whether Random Forest keeps an edge on lenders it has never
+seen, comes out the same: mean +0.0018 over a flexible Probit across 12 stratified draws, 9 of 12
+positive, with a clustered CI spanning zero. **Now it rests on 12 balanced draws instead of one
+unbalanced one, which makes it a far better-supported claim than before.**
+
+**What to say in the paper has changed.** Not "performance collapses on unseen lenders", which is not
+true. Instead: performance holds up on unseen lenders, within wide draw-to-draw bounds, and the ML
+advantage does not survive there against a flexible benchmark. That is a narrower claim and a more
+defensible one.
+
+**The variance finding is arguably the more useful result.** With an across-draw SD of 0.037 in the
+high regime and 0.068 in the low, which lender you happen to hold out matters more than which model
+you use, by a factor of several. For an institution deciding whether to adopt one of these models,
+that is the more actionable number, and it is consistent with everything else in these extensions:
+the sample matters more than the estimator.
+
+**Credit where due.** Both problems came from the `ext/` audit, and both were in the extension's own
+most-emphasised negative result. The base-rate confound in particular had been reported as a
+mechanism in three places, including a sentence drafted for the paper's abstract.
 
 ---
 
@@ -1339,13 +1454,13 @@ it is instead tied to the paper through the Table 1 arithmetic shown in that sec
 **What I did not do.** Three things the audit raised need new runs rather than edits, and are named
 here as open rather than quietly left:
 
-1. A **stratified, repeated lender split**. This is the right fix for the extension's most emphasised
-   negative result and would replace a single unstratified draw. Until it runs, the 0.09 collapse is
-   indicative.
+1. ~~A stratified, repeated lender split.~~ **Done, as phase 4R Part B.** It overturned the 0.09
+   collapse (the real figure is 0.01 to 0.02) while confirming that RF keeps no measurable edge on
+   unseen lenders.
 2. **Per-seed retuning** in the 20-seed headline. The phase-2 retune check suggests it would barely
-   move, but suggesting is not showing.
-3. **Phase 4's pre-registered secondary retune** on each new training set, which PREREG section 4
-   required and which was never run.
+   move, but suggesting is not showing. Still open.
+3. ~~Phase 4's pre-registered secondary retune.~~ **Done, as phase 4R Part A.** It lowers the
+   high-regime tree results further, so phase 4's caveat was understated.
 
 **On the audit itself.** Its two most useful findings were ones no amount of re-reading my own work
 would have caught: a number I had moved between designs without noticing, and a selective cutoff I
