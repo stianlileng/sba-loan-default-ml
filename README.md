@@ -1,5 +1,22 @@
 # Predicting SBA 7(a) Loan Default in High-Interest-Rate Environments
 
+## Summary
+
+**Question:** Do machine learning models predict SBA 7(a) loan default better than a Probit, and is the gap bigger when interest rates are high?
+
+**What I found**
+- In the paper (445,952 loans), Random Forest beat Probit by about 0.020 AUC in the high-rate period and 0.010 in the low-rate period. The difference between periods was directional but mostly not statistically clear.
+
+**What I tested after the paper**
+- In the high-rate period, Random Forest still beat a more flexible Probit (about 0.012 AUC, positive in 20 of 20 splits with matched samples).
+- In the low-rate period, the advantage mostly disappeared against the flexible Probit.
+- On lenders the model had not seen, Random Forest showed no clear advantage.
+- On a model without interest rate, training on 2004-06 and testing on 2022-23 left Random Forest worse than Probit.
+
+These results are about prediction, not causation.
+
+**Tools:** Python, pandas, scikit-learn, XGBoost, statsmodels, SHAP. I used Claude (Anthropic) as an AI assistant on this project.
+
 ECON 675 capstone (Texas A&M). Compares Probit, Random Forest and XGBoost for 3-year default on SBA 7(a) loans,
 trained separately for a low-rate regime (2009-15, 2020-21) and a high-rate regime (Mar 2022 - Jun 2023).
 
